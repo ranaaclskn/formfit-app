@@ -39,6 +39,7 @@ Kişi kadrajdan çıkarsa yarım kalan tekrar iptal edilir. Kurallar
 composeApp/src/commonMain   Ortak kod: arayüz, hareketler, tekrar sayma, geçmiş
 composeApp/src/androidMain  CameraX + MediaPipe (Android), pose modeli (assets/)
 composeApp/src/iosMain      iOS köprüsü (kamera Swift'ten gelir)
+composeApp/src/desktopMain Bilgisayar sürümü (önizleme için, kamerasız)
 iosApp/                     iOS uygulaması: SwiftUI kabuğu, AVFoundation + MediaPipe (PoseCamera.swift)
 ```
 
@@ -50,6 +51,18 @@ JDK 17 ve Android SDK gerekir.
 ./gradlew :composeApp:assembleDebug       # APK: composeApp/build/outputs/apk/debug/
 ./gradlew :composeApp:installDebug        # bağlı telefona kurar
 ./gradlew :composeApp:testDebugUnitTest   # tekrar sayma testleri
+```
+
+## Bilgisayarda hızlı önizleme (az RAM)
+
+Emülatör yerine uygulamayı bilgisayarda telefon boyutunda bir pencere olarak açar
+(~250 MB RAM). Tüm sayfalar, programlar, geçmiş ve animasyonlar çalışır; kamera
+analizi ve sesli koç sadece telefonda vardır. Veriler `~/.formfit` klasöründe tutulur.
+
+```bash
+./gradlew :composeApp:run                         # doğrudan çalıştır
+./gradlew :composeApp:packageUberJarForCurrentOS  # tek dosyalık jar üret
+java -jar composeApp/build/compose/jars/FormFit-linux-x64-1.0.0.jar
 ```
 
 ## iOS'ta çalıştırma (Mac gerekir)

@@ -13,6 +13,10 @@ kotlin {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
 
+    // Bilgisayarda pencere olarak açmak için (emülatörden çok daha az RAM kullanır; kamera analizi yok):
+    //   ./gradlew :composeApp:run
+    jvm("desktop")
+
     // iOS uygulaması bu framework'ü kullanır (iosApp/ klasörü). Kamera ve MediaPipe
     // iOS tarafında Swift ile yazıldı (iosApp/iosApp/PoseCamera.swift).
     listOf(iosArm64(), iosSimulatorArm64()).forEach { hedef ->
@@ -41,6 +45,12 @@ kotlin {
             implementation(libs.camerax.lifecycle)
             implementation(libs.camerax.view)
             implementation(libs.mediapipe.tasks.vision)
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation(libs.kotlinx.coroutines.swing)
+            }
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -71,6 +81,16 @@ android {
     // MediaPipe modeli sıkıştırılmadan paketlenmeli
     androidResources {
         noCompress += "task"
+    }
+}
+
+compose.desktop {
+    application {
+        mainClass = "com.ranaaclskn.formfit.MainKt"
+        nativeDistributions {
+            packageName = "FormFit"
+            packageVersion = "1.0.0"
+        }
     }
 }
 
