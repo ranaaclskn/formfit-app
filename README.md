@@ -1,91 +1,128 @@
-# FormFit
+# FormFit — Camera-Based Exercise Form Coach
 
-Kamerayla spor hareketlerinin doğru yapılıp yapılmadığını ölçen, doğru ve yanlış tekrarları sayan
-Android ve iOS uygulaması. Kotlin Multiplatform ve Compose Multiplatform ile yazıldı. Vücut takibini
-cihaz üzerinde MediaPipe Pose Landmarker yapıyor, görüntü telefondan dışarı çıkmıyor.
+FormFit watches you train through your phone camera, checks whether each repetition is done with correct form, and counts **correct** and **incorrect** reps in real time — with a spoken reason when a rep is wrong (*"You didn't go low enough"*, *"Keep your elbow fixed to your side"*). Pose tracking runs **on-device** with MediaPipe Pose Landmarker, so video never leaves the phone.
 
-## Özellikler
+Built with **Kotlin Multiplatform + Compose Multiplatform** for Android and iOS (plus a camera-less desktop build for quick previews).
 
-- **Antrenman:** Hareketi seçersin, kamera açılır. İskelet görüntünün üzerine çizilir ve her tekrar
-  anında **doğru** ya da **yanlış** diye sayılır. Yanlış tekrarda sebebi de gösterilir
-  ("Yeterince inmedin", "Dirseğini gövdene sabitle" gibi).
-- **Hareketler:** Her hareketin animasyonlu "nasıl yapılır" videosu var (oynat/durdur, yarı hız).
-  Altında adım adım anlatım, dikkat edilmesi gerekenler, püf noktaları ve kamera yerleşimi yer alır.
-- **Geçmiş:** Her antrenman tekrar tekrar kaydedilir: doğru/yanlış sayısı, doğruluk yüzdesi, süre,
-  en sık yapılan hatalar. Harekete göre süzülebilir, kayıt silinebilir.
+> 🇹🇷 Türkçe doküman: [README.tr.md](README.tr.md)
 
-Desteklenen hareketler: Squat, Şınav, Lunge, Kalça Köprüsü, Biceps Curl, Omuz Press,
-Yana Açış (Lateral Raise), Jumping Jack.
+---
 
-## Tekrarlar nasıl sayılıyor?
+## Screenshots
 
-Her hareketin bir ana açısı var: squat'ta diz, şınavda dirsek, yana açışta kolun gövdeden açılması
-gibi. Bu açı dinlenme konumundan *başlangıç eşiğini* geçince tekrar başlar, geri dönünce biter.
-Tekrar boyunca şunlar kontrol edilir:
+<!-- Add your screenshots to docs/screenshots/ with these names, then delete this comment. -->
+| Live workout | Exercise guide | History & progress |
+|---|---|---|
+| ![Workout](docs/screenshots/workout.png) | ![Guide](docs/screenshots/guide.png) | ![History](docs/screenshots/history.png) |
 
-- **Hedef açıya ulaşıldı mı?** Ulaşılmadıysa yarım tekrar sayılır ve yanlış olur.
-- **Form kuralları:** Gövde eğimi, dirsek sabitliği, vücut düzlüğü, iki kolun simetrisi gibi kurallar.
-  Bir kural tekrarın belirgin bir kısmında bozulduysa tekrar yanlış sayılır.
-- **Tempo:** Çok hızlı yapılan tekrar yanlış sayılır.
+---
 
-Açıdaki küçük titremelerin tekrar sayılmaması için başlangıç ve bitiş eşikleri farklı tutulur.
-Kişi kadrajdan çıkarsa yarım kalan tekrar iptal edilir. Kurallar
-`composeApp/src/commonMain/.../model/Exercises.kt` dosyasında, sayma mantığı
-`analysis/RepCounter.kt` dosyasında. Birim testleri `composeApp/src/commonTest` klasöründe.
+## The problem
 
-## Proje yapısı
+People training alone at home or in the gym have no one to tell them when their form breaks down. Bad reps are wasted at best and cause injuries at worst, and most fitness apps only count reps — they don't judge them.
 
+## Features
+
+- **Live form analysis:** choose an exercise, the camera opens, a skeleton is drawn over the image and every rep is scored correct/incorrect with the reason.
+- **Voice coach:** rep results, form warnings and camera-setup guidance are spoken aloud, rate-limited so the same warning isn't repeated constantly.
+- **Camera placement check:** before starting, verifies the whole body is in frame and the camera angle (side / front) is right for the exercise — the most common cause of miscounts.
+- **23 exercises:** bodyweight, dumbbell and machine movements — Squat, Push-up, Lunge, Deadlift, Bench Press, Pull-up, Lat Pulldown, Hip Thrust, Bulgarian Split Squat and more — each with an animated how-to demo, step-by-step cues and camera tips.
+- **Programs & recommendations:** ready-made weekly programs, a program editor, and a rule-based recommender that builds a plan from goal, level, equipment, days per week and session length.
+- **Rest timer:** rest length adapts to the set (longer for heavy/low-rep strength work, shorter for cardio).
+- **History & progress:** per-workout correct/incorrect counts, accuracy, duration, most frequent faults and a progress chart per exercise.
+- **Backup & restore:** single-file backup that merges with existing data instead of overwriting it.
+
+---
+
+## How rep counting works
+
+```mermaid
+flowchart LR
+    CAM["Camera frame<br/>CameraX (Android) / AVFoundation (iOS)"] --> MP["MediaPipe Pose Landmarker<br/>33 landmarks · GPU, CPU fallback"]
+    MP --> PF["PoseFrame<br/>(shared Kotlin model)"]
+    PF --> RC["RepCounter state machine<br/>WAITING → REST → IN_REP"]
+    RULES["ExerciseRule<br/>primary joint angle + thresholds<br/>+ form checks"] --> RC
+    RC --> RES["RepResult<br/>correct / faults / tempo / peak angle"]
+    RES --> UI["Compose UI overlay<br/>+ VoiceCoach"]
+    RES --> HIST["History & progress"]
 ```
-composeApp/src/commonMain   Ortak kod: arayüz, hareketler, tekrar sayma, geçmiş
-composeApp/src/androidMain  CameraX + MediaPipe (Android), pose modeli (assets/)
-composeApp/src/iosMain      iOS köprüsü (kamera Swift'ten gelir)
-composeApp/src/desktopMain Bilgisayar sürümü (önizleme için, kamerasız)
-iosApp/                     iOS uygulaması: SwiftUI kabuğu, AVFoundation + MediaPipe (PoseCamera.swift)
-```
 
-## Android'de çalıştırma
+Each exercise is defined declaratively as an `ExerciseRule`:
 
-JDK 17 ve Android SDK gerekir.
+- **Primary motion:** one joint angle drives the rep (knee for squats, elbow for push-ups, shoulder abduction for lateral raises). A rep **starts** when the angle crosses an *enter* threshold, is **complete** if it reaches the *target*, and **ends** when it returns past a separate *exit* threshold. The gap between enter and exit (hysteresis) stops angle jitter from double-counting.
+- **Form checks:** rules such as torso lean, elbow stability, body line and left/right symmetry are evaluated every frame (or only at the bottom of the rep). A rep fails if a rule is broken in a meaningful share of measurable frames (default 35%), so a single noisy frame can't fail a good rep.
+- **Tempo:** reps done too fast are marked incorrect.
+- **Robustness:** angles are smoothed; if the person leaves the frame mid-rep, the half-finished rep is discarded.
+
+All analysis logic lives in shared `commonMain` code, so Android and iOS behave identically and the logic is unit-tested without a device.
+
+### Tech stack
+
+| Layer | Choice |
+|---|---|
+| Language / UI | Kotlin 2.2, Compose Multiplatform 1.9 (Android, iOS, desktop) |
+| Pose estimation | MediaPipe Tasks Vision 0.10 — Pose Landmarker (full), on-device |
+| Camera | CameraX (Android), AVFoundation via SwiftUI shell (iOS) |
+| Persistence | kotlinx.serialization (JSON) |
+| Speech | Platform text-to-speech (Android / iOS) |
+| Tests | Kotlin `commonTest` — 43 tests (rep counting, placement, rest, plans, progress, backup, voice/search) |
+
+---
+
+## How to run
+
+### Android
+
+Requires JDK 17 and the Android SDK.
 
 ```bash
-./gradlew :composeApp:assembleDebug       # APK: composeApp/build/outputs/apk/debug/
-./gradlew :composeApp:installDebug        # bağlı telefona kurar
-./gradlew :composeApp:testDebugUnitTest   # tekrar sayma testleri
+./gradlew :composeApp:assembleDebug       # APK → composeApp/build/outputs/apk/debug/
+./gradlew :composeApp:installDebug        # install on a connected phone
+./gradlew :composeApp:testDebugUnitTest   # unit tests
 ```
 
-## Bilgisayarda hızlı önizleme (az RAM)
+### Desktop preview (no camera, ~250 MB RAM)
 
-Emülatör yerine uygulamayı bilgisayarda telefon boyutunda bir pencere olarak açar
-(~250 MB RAM). Tüm sayfalar, programlar, geçmiş ve animasyonlar çalışır; kamera
-analizi ve sesli koç sadece telefonda vardır. Veriler `~/.formfit` klasöründe tutulur.
+Opens the app as a phone-sized window — all screens, programs, history and animations work; camera analysis and voice coaching are phone-only. Data is stored in `~/.formfit`.
 
 ```bash
-./gradlew :composeApp:run                         # doğrudan çalıştır
-./gradlew :composeApp:packageUberJarForCurrentOS  # tek dosyalık jar üret
-java -jar composeApp/build/compose/jars/FormFit-linux-x64-1.0.0.jar
+./gradlew :composeApp:run
 ```
 
-## iOS'ta çalıştırma (Mac gerekir)
+### iOS (macOS required)
 
-[XcodeGen](https://github.com/yonaskolb/XcodeGen) ve [CocoaPods](https://cocoapods.org) gerekir
-(`brew install xcodegen cocoapods`).
+Requires [XcodeGen](https://github.com/yonaskolb/XcodeGen) and [CocoaPods](https://cocoapods.org) (`brew install xcodegen cocoapods`).
 
 ```bash
 cd iosApp
-xcodegen          # project.yml'den Xcode projesini üretir
-pod install       # MediaPipeTasksVision kütüphanesini indirir
+xcodegen          # generate the Xcode project from project.yml
+pod install       # fetch MediaPipeTasksVision
 open iosApp.xcworkspace
 ```
 
-Xcode'da kendi geliştirici hesabını seçip gerçek bir iPhone'da çalıştır. Simülatörde kamera yok.
+Select your developer team in Xcode and run on a real iPhone (the simulator has no camera).
 
-## Kamera yerleşimi ipuçları
+### Camera tips
 
-- Telefonu sabit bir yere koy, 2-3 metre uzaklaş. Baştan ayağa tüm vücudun görünmeli.
-- Squat, şınav, lunge, kalça köprüsü ve curl için **yandan**; omuz press, yana açış ve jumping
-  jack için **önden** çek.
-- İyi ışık takibi belirgin şekilde iyileştirir.
+Place the phone on a stable surface 2–3 m away with your whole body in frame. Film from the **side** for squat, push-up, lunge, glute bridge and curls; from the **front** for overhead press, lateral raise and jumping jacks. Good lighting noticeably improves tracking.
 
-## Lisans ve model
+---
 
-Pose modeli (`pose_landmarker_full.task`) Google MediaPipe'tan alındı ve Apache 2.0 lisanslı.
+## Project structure
+
+```
+composeApp/src/commonMain   shared code: UI, exercise rules, rep counting, plans, history
+composeApp/src/commonTest   unit tests
+composeApp/src/androidMain  CameraX + MediaPipe analyzer, pose model (assets/)
+composeApp/src/iosMain      iOS bridge (camera frames come from Swift)
+composeApp/src/desktopMain  desktop preview build
+iosApp/                     SwiftUI shell, AVFoundation + MediaPipe (PoseCamera.swift)
+```
+
+## Status
+
+Android and iOS builds; App Store and Google Play release is planned.
+
+## License & model
+
+The pose model (`pose_landmarker_full.task`) is from Google MediaPipe and licensed under Apache 2.0.
