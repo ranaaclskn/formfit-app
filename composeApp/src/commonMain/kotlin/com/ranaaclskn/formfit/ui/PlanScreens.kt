@@ -409,7 +409,7 @@ private fun PlanCard(plan: WorkoutPlan, lastRun: String?, onClick: () -> Unit) {
             plan.items.take(4).forEach { item ->
                 val ex = exerciseById(item.exerciseId) ?: return@forEach
                 ExerciseDemoView(
-                    ex.demo, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
+                    ex, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
                     modifier = Modifier.size(52.dp),
                 )
             }
@@ -507,7 +507,7 @@ fun PlanDetailScreen(
                         modifier = Modifier.width(44.dp),
                     )
                     ExerciseDemoView(
-                        ex.demo, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
+                        ex, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
                         modifier = Modifier.size(56.dp),
                     )
                     Spacer(Modifier.width(14.dp))
@@ -853,7 +853,7 @@ private fun ExercisePicker(onPick: (com.ranaaclskn.formfit.model.Exercise) -> Un
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ExerciseDemoView(
-                            ex.demo, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
+                            ex, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
                             modifier = Modifier.size(52.dp),
                         )
                         Spacer(Modifier.width(14.dp))
@@ -960,7 +960,7 @@ fun PlanRunScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ExerciseDemoView(
-                            ex.demo, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
+                            ex, playing = false, speed = 1f, showCue = false, stillProgress = 1f,
                             modifier = Modifier.size(56.dp),
                         )
                         Spacer(Modifier.width(14.dp))
