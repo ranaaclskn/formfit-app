@@ -30,6 +30,9 @@ URL: `https://ranaaclskn.github.io/formfit-app/privacy.html`
 1. "Uygulamanız gerekli kullanıcı veri türlerinden herhangi birini topluyor veya paylaşıyor mu?" → **Hayır**
    - Neden: Kamera görüntüsü sadece cihazda işlenir, hiçbir yere gönderilmez. Antrenman geçmişi
      sadece cihazda saklanır. Google'ın tanımına göre cihazdan çıkmayan veri "toplanmış" sayılmaz.
+   - MediaPipe kütüphanesi normalde Google'a anonim kullanım istatistiği gönderir; bunu
+     AndroidManifest.xml'de kapattık ve INTERNET iznini kaldırdık. Uygulama hiç internete çıkmaz.
+     (Bu ayar geri alınırsa bu cevap da değişmeli: "Uygulama bilgileri ve performansı > Teşhis".)
 2. Bu cevapla form kısa sürer; sonunda özet "Veri toplanmıyor / Veri paylaşılmıyor" olur.
 
 ## Sağlık uygulamaları beyanı (Health apps)
