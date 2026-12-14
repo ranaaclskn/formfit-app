@@ -11,13 +11,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.ranaaclskn.formfit.resources.Res
-import com.ranaaclskn.formfit.resources.barlow_bold
-import com.ranaaclskn.formfit.resources.barlow_medium
-import com.ranaaclskn.formfit.resources.barlow_regular
-import com.ranaaclskn.formfit.resources.barlow_semibold
-import com.ranaaclskn.formfit.resources.barlowcondensed_bold
-import com.ranaaclskn.formfit.resources.barlowcondensed_extrabold
-import com.ranaaclskn.formfit.resources.barlowcondensed_semibold
+import com.ranaaclskn.formfit.resources.lato_black
+import com.ranaaclskn.formfit.resources.lato_bold
+import com.ranaaclskn.formfit.resources.lato_regular
 import org.jetbrains.compose.resources.Font
 
 /** Uygulamanın renk paleti. Renk sadece vurgu ve doğru/yanlış tekrarı ayırmak için kullanılır. */
@@ -113,22 +109,19 @@ object FfColors {
     val Warn get() = palette.warn
 }
 
-/** Başlıklar için dar, güçlü yazı tipi. */
-@Composable
-fun displayFont() = FontFamily(
-    Font(Res.font.barlowcondensed_semibold, FontWeight.SemiBold),
-    Font(Res.font.barlowcondensed_bold, FontWeight.Bold),
-    Font(Res.font.barlowcondensed_extrabold, FontWeight.ExtraBold),
-)
-
-/** Metinler için okunaklı yazı tipi. */
+/** Lato: klasik, sade ve kibar yazı tipi (SIL Open Font License, licenses/Lato-OFL.txt). */
 @Composable
 fun bodyFont() = FontFamily(
-    Font(Res.font.barlow_regular, FontWeight.Normal),
-    Font(Res.font.barlow_medium, FontWeight.Medium),
-    Font(Res.font.barlow_semibold, FontWeight.SemiBold),
-    Font(Res.font.barlow_bold, FontWeight.Bold),
+    Font(Res.font.lato_regular, FontWeight.Normal),
+    Font(Res.font.lato_regular, FontWeight.Medium),
+    Font(Res.font.lato_bold, FontWeight.SemiBold),
+    Font(Res.font.lato_bold, FontWeight.Bold),
+    Font(Res.font.lato_black, FontWeight.ExtraBold),
 )
+
+/** Başlıklar da Lato; kalın kesimleri kullanır. */
+@Composable
+fun displayFont() = bodyFont()
 
 private fun colors() = (if (FfColors.palette.isDark) darkColorScheme(
     primary = FfColors.Accent,
@@ -160,18 +153,18 @@ fun FormFitTheme(content: @Composable () -> Unit) {
     val body = bodyFont()
     val base = Typography()
     val typography = Typography(
-        displayLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, lineHeight = 44.sp),
-        displayMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 38.sp),
-        headlineLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 32.sp),
-        headlineMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 26.sp),
-        titleLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 24.sp),
+        displayLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.ExtraBold, fontSize = 35.sp, lineHeight = 35.sp),
+        displayMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.ExtraBold, fontSize = 29.sp, lineHeight = 30.sp),
+        headlineLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 26.sp),
+        headlineMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 21.sp),
+        titleLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 19.sp),
         titleMedium = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp),
         titleSmall = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
         bodyLarge = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 25.sp),
         bodyMedium = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp),
         bodySmall = TextStyle(fontFamily = body, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
-        labelLarge = TextStyle(fontFamily = body, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.6.sp),
-        labelMedium = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = 0.4.sp),
+        labelLarge = TextStyle(fontFamily = body, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.2.sp),
+        labelMedium = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = 0.2.sp),
         labelSmall = TextStyle(fontFamily = body, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.6.sp),
         headlineSmall = base.headlineSmall.copy(fontFamily = display, fontWeight = FontWeight.Bold),
         displaySmall = base.displaySmall.copy(fontFamily = display, fontWeight = FontWeight.ExtraBold),

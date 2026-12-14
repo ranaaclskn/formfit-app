@@ -237,7 +237,7 @@ fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
             val on = i == selected
             Text(
                 label.trUpper(),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp),
                 color = if (on) FfColors.OnAccent else FfColors.TextSecondary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 maxLines = 1,
