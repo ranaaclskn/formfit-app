@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,12 +25,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ranaaclskn.formfit.analysis.Vec
 import com.ranaaclskn.formfit.demo.DemoAnimation
 import com.ranaaclskn.formfit.demo.DemoView
 import com.ranaaclskn.formfit.demo.Joint
+import com.ranaaclskn.formfit.demo.figure.FigEx
+import com.ranaaclskn.formfit.demo.figure.FigureLibrary
+import com.ranaaclskn.formfit.demo.figure.cycleMs
+import com.ranaaclskn.formfit.demo.figure.drawFigureCard
+import com.ranaaclskn.formfit.demo.figure.progressAt
+import com.ranaaclskn.formfit.model.EXERCISES
+import com.ranaaclskn.formfit.model.Exercise
 import kotlin.math.min
 
 /**
@@ -38,6 +47,110 @@ import kotlin.math.min
  */
 @Composable
 fun ExerciseDemoView(
+    demo: DemoAnimation,
+    playing: Boolean,
+    speed: Float,
+    modifier: Modifier = Modifier,
+    showCue: Boolean = true,
+    /** Durdurulmuşken gösterilecek poz (0 = başlangıç, 1 = bitiş). */
+    stillProgress: Float = 0f,
+) {
+    val figure = remember(demo) { EXERCISES.firstOrNull { it.demo === demo }?.let { FigureLibrary.get(it.id) } }
+    DemoOrFigure(demo, figure, playing, speed, modifier, showCue, stillProgress)
+}
+
+/** Egzersizin figür animasyonu (yoksa eski çubuk figür). */
+@Composable
+fun ExerciseDemoView(
+    exercise: Exercise,
+    playing: Boolean,
+    speed: Float,
+    modifier: Modifier = Modifier,
+    showCue: Boolean = true,
+    /** Durdurulmuşken gösterilecek poz (0 = başlangıç, 1 = bitiş). */
+    stillProgress: Float = 0f,
+) {
+    val figure = remember(exercise.id) { FigureLibrary.get(exercise.id) }
+    DemoOrFigure(exercise.demo, figure, playing, speed, modifier, showCue, stillProgress)
+}
+
+@Composable
+private fun DemoOrFigure(
+    demo: DemoAnimation,
+    figure: FigEx?,
+    playing: Boolean,
+    speed: Float,
+    modifier: Modifier,
+    showCue: Boolean,
+    stillProgress: Float,
+) {
+    if (figure != null) ExerciseFigureView(figure, playing, speed, modifier, showCue, stillProgress)
+    else StickFigureDemoView(demo, playing, speed, modifier, showCue, stillProgress)
+}
+
+/**
+ * Spor salonunda, kıyafetli kadın figürüyle hareket animasyonu. Çalışan kaslar turuncu,
+ * hareket yolu kesikli çizgi. İki görünümlü hareketlerde kart ikiye bölünür.
+ */
+@Composable
+fun ExerciseFigureView(
+    figure: FigEx,
+    playing: Boolean,
+    speed: Float,
+    modifier: Modifier = Modifier,
+    showCue: Boolean = true,
+    stillProgress: Float = 0f,
+) {
+    var cycle by remember(figure) { mutableFloatStateOf(0f) }
+    LaunchedEffect(figure, playing, speed) {
+        if (!playing) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            cycle += (now - last) / 1_000_000f / figure.cycleMs * speed
+            if (cycle > 1000f) cycle -= 1000f
+            last = now
+        }
+    }
+    val (progress, towardEnd) = if (!playing && cycle == 0f) stillProgress to true else figure.progressAt(cycle)
+    val labels = figure.dual?.let { figure.dualLabels ?: listOf("Önden", "Yandan") }
+
+    Box(modifier.clip(RoundedCornerShape(if (showCue) 24.dp else 12.dp)).background(Color(0xFF262629))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val u = 1.dp.toPx()
+            // Küçük önizlemede kenar boşlukları da küçülür
+            val compact = size.minDimension < 120 * u
+            drawFigureCard(
+                figure, progress, u,
+                top = if (showCue) 46 * u else if (compact) 2 * u else 10 * u,
+                pad = if (compact) 2 * u else if (labels != null) 18 * u else 16 * u,
+                compact = compact,
+            )
+        }
+        if (labels != null && showCue) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)) {
+            for (l in labels) Text(
+                l, color = Color.White.copy(alpha = .55f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+            )
+        }
+        if (showCue) Text(
+            if (towardEnd) figure.to else figure.back,
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .border(1.dp, FfColors.Border, RoundedCornerShape(50))
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** Eski çubuk figür: figür verisi olmayan hareketler için yedek. */
+@Composable
+private fun StickFigureDemoView(
     demo: DemoAnimation,
     playing: Boolean,
     speed: Float,

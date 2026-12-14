@@ -427,7 +427,7 @@ private fun MiniDemo(exercise: Exercise) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ExerciseDemoView(
-            exercise.demo,
+            exercise,
             playing = true,
             speed = 1f,
             showCue = large,
