@@ -170,7 +170,7 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         timesDone = sessions.count { it.exerciseId == ex.id },
                         onBack = { nav.popBackStack() },
                         onFullGuide = { nav.navigate("exercise/${ex.id}") },
-                        onStart = { _, _ -> nav.navigate("session-live/${ex.id}") },
+                        onStart = { sets, reps -> nav.navigate("session-live/${ex.id}/$sets/$reps") },
                     )
                 }
                 composable("session-live/{id}") { e ->
@@ -179,6 +179,16 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         exercise = ex,
                         onClose = { nav.popBackStack() },
                         onShowHowTo = { nav.navigate("exercise/${ex.id}") },
+                    )
+                }
+                composable("session-live/{id}/{sets}/{reps}") { e ->
+                    val ex = exerciseById(e.savedStateHandle.get<String>("id").orEmpty()) ?: return@composable
+                    WorkoutScreen(
+                        exercise = ex,
+                        onClose = { nav.popBackStack() },
+                        onShowHowTo = { nav.navigate("exercise/${ex.id}") },
+                        freeSets = e.savedStateHandle.get<String>("sets")?.toIntOrNull(),
+                        freeReps = e.savedStateHandle.get<String>("reps")?.toIntOrNull(),
                     )
                 }
                 composable("session/{id}") { e ->

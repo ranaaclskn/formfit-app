@@ -171,13 +171,21 @@ fun WorkoutScreen(
     onClose: () -> Unit,
     onShowHowTo: () -> Unit,
     plan: PlanContext? = null,
+    /** Hazırlık ekranında seçilen set sayısı (programsız antrenman). */
+    freeSets: Int? = null,
+    /** Hazırlık ekranında seçilen tekrar hedefi (programsız antrenman). */
+    freeReps: Int? = null,
 ) {
-    val target = plan?.targetReps ?: exercise.reps
+    val target = plan?.targetReps ?: freeReps ?: exercise.reps
+    // Programsız antrenmanda kaçıncı sette olunduğu
+    var freeSet by remember { mutableIntStateOf(1) }
+    val freeTotal = if (plan == null) freeSets else null
     val controller = remember(exercise) { WorkoutController(exercise, plan, target) }
     var voiceOn by remember { mutableStateOf(true) }
     controller.coach.enabled = voiceOn
     DisposableEffect(Unit) { onDispose { Speech.stop() } }
     val setLabel = plan?.let { "${it.planName} · Set ${it.setNumber}/${it.totalSets}" }
+        ?: freeTotal?.let { "Set $freeSet/$it" }
     var stage by remember { mutableStateOf(Stage.SETUP) }
     var frontCamera by remember { mutableStateOf(true) }
     var countdown by remember { mutableIntStateOf(5) }
@@ -247,11 +255,17 @@ fun WorkoutScreen(
             reps = controller.reps,
             durationMs = durationAtEnd,
             saved = saved != null,
-            onRestart = if (plan == null) ({ saved = null; stage = Stage.COUNTDOWN }) else null,
-            // Programda setten sonra dinlenme sayacı
-            restSeconds = plan?.let { restSecondsFor(exercise, it.targetReps) },
+            onRestart = if (plan == null && freeTotal == null) ({ saved = null; stage = Stage.COUNTDOWN }) else null,
+            // Hazırlık ekranında birden fazla set seçildiyse: dinlenme ve sonraki set
+            nextSet = if (freeTotal != null && freeSet < freeTotal) {
+                Pair("Sonraki set (${freeSet + 1}/$freeTotal)") { saved = null; freeSet++; stage = Stage.COUNTDOWN }
+            } else null,
+            // Programda (ve sırada set varken) setten sonra dinlenme sayacı
+            restSeconds = plan?.let { restSecondsFor(exercise, it.targetReps) }
+                ?: if (freeTotal != null && freeSet < freeTotal) restSecondsFor(exercise, target) else null,
             voiceOn = voiceOn,
             onClose = onClose,
+            closeLabel = if (plan != null) "Programa dön" else "Tamam",
         )
         return
     }
@@ -293,7 +307,7 @@ fun WorkoutScreen(
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(exercise.titleUpper(), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
                     Overline(
-                        if (stage == Stage.ACTIVE) "${setLabel ?: "Süre ${formatDuration(elapsed)}"} · Hedef $target"
+                        if (stage == Stage.ACTIVE) "Süre ${formatDuration(elapsed)}"
                         else setLabel ?: exercise.cameraAngle.title,
                         color = Color.White.copy(alpha = 0.7f),
                     )
@@ -310,7 +324,9 @@ fun WorkoutScreen(
                 RoundIconButton(Icons.Filled.Cameraswitch, "Kamerayı çevir", { frontCamera = !frontCamera })
             }
             if (stage == Stage.ACTIVE) {
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Kaçıncı tekrarda olunduğu her zaman büyük ve açıkça görünür
+                RepProgress(controller.reps.size, target, setLabel, Modifier.padding(top = 14.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Counter("Doğru", controller.correct, FfColors.Good, Modifier.weight(1f))
                     Counter("Yanlış", controller.incorrect, FfColors.Bad, Modifier.weight(1f))
                 }
@@ -345,13 +361,35 @@ fun WorkoutScreen(
                 VoiceStatus(voiceOn)
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton(
-                    if (plan != null) "Seti bitir" else "Antrenmanı bitir",
+                    if (plan != null || freeTotal != null) "Seti bitir" else "Antrenmanı bitir",
                     onClick = { finishSet() },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             Stage.SUMMARY -> Unit
         }
+    }
+}
+
+@Composable
+private fun RepProgress(done: Int, target: Int, setLabel: String?, modifier: Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(FfColors.Accent)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Overline("Tekrar", color = FfColors.OnAccent.copy(alpha = 0.75f))
+            if (setLabel != null) Text(setLabel, style = MaterialTheme.typography.titleSmall, color = FfColors.OnAccent, maxLines = 1)
+        }
+        Text(
+            "$done / $target",
+            style = MaterialTheme.typography.displayLarge,
+            color = FfColors.OnAccent,
+        )
     }
 }
 
@@ -610,6 +648,9 @@ private fun SummaryView(
     onClose: () -> Unit,
     restSeconds: Int? = null,
     voiceOn: Boolean = true,
+    /** Sıradaki set: düğme yazısı ve başlatma. */
+    nextSet: Pair<String, () -> Unit>? = null,
+    closeLabel: String = "Tamam",
 ) {
     val correct = reps.count { it.correct }
     val accuracy = if (reps.isEmpty()) 0 else correct * 100 / reps.size
@@ -654,8 +695,13 @@ private fun SummaryView(
         }
         if (reps.isNotEmpty()) RepList(reps.map { Triple(it.correct, it.durationMs, it.faults) })
         Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (onRestart != null) SecondaryButton("Tekrar başla", onRestart, Modifier.weight(1f))
-            PrimaryButton(if (onRestart == null) "Programa dön" else "Tamam", onClose, Modifier.weight(1f))
+            if (nextSet != null) {
+                SecondaryButton("Bitir", onClose, Modifier.weight(1f))
+                PrimaryButton(nextSet.first, nextSet.second, Modifier.weight(1.4f))
+            } else {
+                if (onRestart != null) SecondaryButton("Tekrar başla", onRestart, Modifier.weight(1f))
+                PrimaryButton(closeLabel, onClose, Modifier.weight(1f))
+            }
         }
     }
 }
