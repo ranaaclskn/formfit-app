@@ -1,0 +1,51 @@
+# Sunucu tarafını (Firestore güvenlik kuralları + Cloud Functions) Firebase'e yükler.
+# GitHub > Actions > Firebase > "Run workflow" ile elle çalıştırılır.
+# Gerekli gizli değişkenler (Settings > Secrets and variables > Actions):
+#   FIREBASE_SERVICE_ACCOUNT  Firebase > Proje ayarları > Hizmet hesapları > "Yeni özel anahtar oluştur"
+#                             ile inen JSON dosyasının TÜM içeriği. Bu hizmet hesabına Google Cloud > IAM'de
+#                             "Firebase Admin", "Cloud Functions Admin", "Service Account User" ve
+#                             "Secret Manager Admin" rolleri verilmeli.
+# Alternatif: bilgisayarda `cd firebase && npx firebase-tools login && npx firebase-tools deploy`.
+#   REVENUECAT_SECRET_KEY     (isteğe bağlı) RevenueCat > API keys > Secret key (sk_...)
+name: Firebase
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bağımlılıklar
+        run: npm ci --prefix functions
+
+      - name: Hizmet hesabı
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "FIREBASE_SERVICE_ACCOUNT tanımlı değil"; exit 1; fi
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+          echo "PROJECT_ID=$(node -p "require('$RUNNER_TEMP/sa.json').project_id")" >> "$GITHUB_ENV"
+
+      - name: RevenueCat gizli anahtarı
+        env:
+          RC: ${{ secrets.REVENUECAT_SECRET_KEY }}
+        run: |
+          # Fonksiyon bu gizli değeri ister; RevenueCat henüz yoksa "yok" yazılır (Pro sunucuda tanınmaz,
+          # uygulama yine de Pro kullanıcıyı RevenueCat'ten tanır).
+          printf '%s' "${RC:-yok}" > "$RUNNER_TEMP/rc.txt"
+          npx -y firebase-tools@15 functions:secrets:set REVENUECAT_SECRET_KEY --data-file "$RUNNER_TEMP/rc.txt" --project "$PROJECT_ID" --non-interactive --force
+
+      - name: Yükle
+        run: npx -y firebase-tools@15 deploy --only firestore:rules,firestore:indexes,functions --project "$PROJECT_ID" --non-interactive --force

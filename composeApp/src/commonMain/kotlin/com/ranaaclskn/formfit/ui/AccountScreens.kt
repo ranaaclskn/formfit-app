@@ -62,17 +62,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ranaaclskn.formfit.data.FREE_DAILY_EXERCISES
+import com.ranaaclskn.formfit.data.ProPlan
+import com.ranaaclskn.formfit.data.ProPrices
 import com.ranaaclskn.formfit.resources.Res
 import com.ranaaclskn.formfit.resources.app_logo
 import org.jetbrains.compose.resources.painterResource
 
-/** Ücretsiz kullanıcının günde deneyebileceği farklı hareket sayısı. */
-const val FREE_DAILY_EXERCISES = 3
-
-/** Mağazadan gelen fiyatlar; gerçek değerler Google Play'den okunur. */
-data class ProPrices(val monthly: String, val yearly: String, val yearlyPerMonth: String, val yearlySaving: String)
-
-enum class ProPlan { MONTHLY, YEARLY }
 
 // ---------------------------------------------------------------- Giriş / kayıt
 
@@ -86,6 +82,7 @@ fun LoginScreen(
     onSubmit: (email: String, password: String, register: Boolean) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     error: String? = null,
+    info: String? = null,
     busy: Boolean = false,
     initialRegister: Boolean = false,
     initialEmail: String = "",
@@ -165,11 +162,19 @@ fun LoginScreen(
                     .padding(8.dp),
             )
         }
-        if (error != null) {
+        if (!error.isNullOrBlank()) {
             Text(
                 error,
                 style = MaterialTheme.typography.bodySmall,
                 color = FfColors.Bad,
+                modifier = Modifier.padding(top = 8.dp, start = 6.dp),
+            )
+        }
+        if (!info.isNullOrBlank()) {
+            Text(
+                info,
+                style = MaterialTheme.typography.bodySmall,
+                color = FfColors.Good,
                 modifier = Modifier.padding(top = 8.dp, start = 6.dp),
             )
         }
@@ -280,11 +285,13 @@ private fun FfTextField(
  */
 @Composable
 fun ProScreen(
-    prices: ProPrices,
+    prices: ProPrices?,
     onClose: () -> Unit,
     onBuy: (ProPlan) -> Unit,
     onRestore: () -> Unit,
     reason: String? = null,
+    message: String? = null,
+    busy: Boolean = false,
 ) {
     var plan by rememberSaveable { mutableStateOf(ProPlan.YEARLY) }
     Column(
@@ -327,22 +334,31 @@ fun ProScreen(
             PlanOption(
                 selected = plan == ProPlan.YEARLY,
                 title = "Yıllık",
-                price = prices.yearly + " / yıl",
-                note = "Ayda yalnızca ${prices.yearlyPerMonth}",
-                badge = prices.yearlySaving,
+                price = (prices?.yearly ?: "…") + " / yıl",
+                note = prices?.let { "Ayda yalnızca ${it.yearlyPerMonth}" } ?: "Yılda bir ödeme",
+                badge = prices?.yearlySaving,
             ) { plan = ProPlan.YEARLY }
             Spacer(Modifier.height(10.dp))
             PlanOption(
                 selected = plan == ProPlan.MONTHLY,
                 title = "Aylık",
-                price = prices.monthly + " / ay",
+                price = (prices?.monthly ?: "…") + " / ay",
                 note = "İstediğin zaman iptal et",
                 badge = null,
             ) { plan = ProPlan.MONTHLY }
             Spacer(Modifier.height(16.dp))
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            PrimaryButton("Pro'ya geç", { onBuy(plan) }, Modifier.fillMaxWidth())
+            if (!message.isNullOrBlank()) {
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FfColors.Text,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                )
+            }
+            PrimaryButton(if (busy) "Lütfen bekle…" else "Pro'ya geç", { if (!busy) onBuy(plan) }, Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
             Text(
                 "Abonelik Google Play hesabından ödenir ve dönem bitmeden 24 saat önce iptal edilmezse kendiliğinden yenilenir. Play Store › Abonelikler'den istediğin zaman iptal edebilirsin.",
@@ -517,7 +533,9 @@ data class AccountSummary(
     val workouts: Int,
     val reps: Int,
     val programs: Int,
+    /** "Tüm geçmişin hesabına kaydedildi · 2 dk önce" gibi. */
     val lastSync: String,
+    val synced: Boolean = true,
 )
 
 @Composable
@@ -529,6 +547,7 @@ fun AccountScreen(
     onChangePassword: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
+    message: String? = null,
 ) {
     Column(
         Modifier
@@ -580,7 +599,7 @@ fun AccountScreen(
             if (account.isPro) {
                 Text("FORMFIT PRO", style = MaterialTheme.typography.headlineLarge, color = onCard)
                 Text(
-                    "Sınırsız hareket ve yapay zekâ programı açık. Yenilenme: ${account.proUntil}",
+                    "Sınırsız hareket ve yapay zekâ programı açık." + (account.proUntil?.let { " Yenilenme: $it" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium,
                     color = onCard.copy(alpha = 0.85f),
                 )
@@ -609,15 +628,28 @@ fun AccountScreen(
             Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.CloudDone, null, tint = FfColors.Good, modifier = Modifier.size(18.dp))
+            Icon(Icons.Filled.CloudDone, null, tint = if (account.synced) FfColors.Good else FfColors.TextMuted, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                "Tüm geçmişin hesabına kaydedildi · ${account.lastSync}",
+                account.lastSync,
                 style = MaterialTheme.typography.bodySmall,
                 color = FfColors.TextSecondary,
             )
         }
 
+        if (!message.isNullOrBlank()) {
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = FfColors.Text,
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(FfColors.SurfaceHigh)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Column(
             Modifier
