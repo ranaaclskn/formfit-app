@@ -55,7 +55,12 @@ object HistoryRepository {
         if (loaded) return
         loaded = true
         val text = runCatching { readAppFile(FILE) }.getOrNull() ?: return
-        val file = runCatching { json.decodeFromString<HistoryFile>(text) }.getOrNull() ?: return
+        val file = runCatching { json.decodeFromString<HistoryFile>(text) }.getOrNull()
+        if (file == null) {
+            // Okunamayan dosyanın üzerine yazmadan önce bir kopyasını sakla: geçmiş kaybolmasın
+            preserveUnreadableFile(FILE, text)
+            return
+        }
         _sessions.value = file.sessions.sortedByDescending { it.startedAt }
     }
 

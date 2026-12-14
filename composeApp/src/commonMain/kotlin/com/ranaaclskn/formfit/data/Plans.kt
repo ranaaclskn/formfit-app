@@ -210,6 +210,8 @@ object PlanRepository {
         val text = runCatching { readAppFile(FILE) }.getOrNull()
         val file = text?.let { runCatching { json.decodeFromString<PlansFile>(it) }.getOrNull() }
         if (file == null) {
+            // Dosya var ama okunamıyorsa üzerine yazmadan önce kopyasını sakla
+            if (text != null) preserveUnreadableFile(FILE, text)
             // İlk açılış: hazır programlarla başla
             _plans.value = PLAN_TEMPLATES
             save()

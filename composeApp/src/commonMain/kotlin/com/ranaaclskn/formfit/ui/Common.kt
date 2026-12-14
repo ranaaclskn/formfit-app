@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,7 +83,8 @@ fun PillOption(text: String, selected: Boolean, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .background(if (selected) FfColors.Accent else FfColors.Surface)
             .border(1.dp, if (selected) FfColors.Accent else FfColors.Border, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
+            // Ekran okuyucu "seçili" durumunu da söylesin
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     )
 }
@@ -121,7 +124,7 @@ fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit,
             .size(44.dp)
             .clip(CircleShape)
             .background(FfColors.SurfaceHigh)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, description, tint = FfColors.Text, modifier = Modifier.size(22.dp)) }
 }
@@ -242,7 +245,7 @@ fun SegmentedTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit,
                     .weight(1f)
                     .clip(RoundedCornerShape(50))
                     .background(if (on) FfColors.Accent else Color.Transparent)
-                    .clickable { onSelect(i) }
+                    .selectable(selected = on, role = Role.Tab) { onSelect(i) }
                     .padding(vertical = 11.dp),
             )
         }

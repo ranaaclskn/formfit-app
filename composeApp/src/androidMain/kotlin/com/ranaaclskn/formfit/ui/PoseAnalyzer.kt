@@ -26,6 +26,9 @@ class PoseAnalyzer(context: Context, private val onResult: (PoseFrame?) -> Unit)
     private var landmarker: PoseLandmarker? = create(context, Delegate.GPU) ?: create(context, Delegate.CPU)
     private var lastTimestamp = 0L
 
+    /** Hareket algılayıcı (GPU ya da CPU ile) başlatılabildi mi. */
+    val isAvailable: Boolean get() = landmarker != null
+
     private fun create(context: Context, delegate: Delegate): PoseLandmarker? = try {
         val base = BaseOptions.builder()
             .setModelAssetPath(MODEL)
