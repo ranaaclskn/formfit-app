@@ -125,7 +125,7 @@ object GymStyles {
 }
 
 /** Kartlarda kullanılan salon sahnesi. */
-var gymStyle: GymStyle = GymStyles.Dark
+var gymStyle: GymStyle = GymStyles.Daylight
 
 /** Sade spor salonu arka planı. */
 private fun DrawScope.gymBg(w: Float, h: Float, fy: Float, u: Float) {
