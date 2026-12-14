@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+
+    <!-- Gizlilik: uygulama internete hiç çıkmaz. MediaPipe kütüphanesi Google'a kullanım
+         istatistiği (kaç kare işlendi, gecikme) göndermek için internet izni ve "cct" gönderim
+         arka ucunu ekliyor; ikisini de kaldırıyoruz. Biriken kayıtlar gönderilmeden silinir.
+         Böylece Play "Veri güvenliği" formunda "veri toplanmıyor" cevabı doğru olur.
+         (ACCESS_NETWORK_STATE kalmalı: kütüphane onsuz bağlantı kontrolünde çöker.) -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
     <!-- Sesli geri bildirim için cihazın metin okuma (TTS) motoru bulunabilsin (Android 11+) -->
     <queries>
@@ -27,5 +35,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            android:exported="false">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
     </application>
 </manifest>

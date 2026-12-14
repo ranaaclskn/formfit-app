@@ -79,6 +79,17 @@ open iosApp.xcworkspace
 
 Xcode'da kendi geliştirici hesabını seçip gerçek bir iPhone'da çalıştır. Simülatörde kamera yok.
 
+## Mağazada yayınlama
+
+Adım adım rehber: [`store/YAYIN-REHBERI.md`](store/YAYIN-REHBERI.md). Mağaza metinleri, Play Console
+form cevapları, ekran görüntüleri ve öne çıkan görsel `store/` klasöründe; gizlilik politikası
+`docs/privacy.html` (GitHub Pages ile yayınlanır). Release imzası `keystore.properties` dosyasından
+ya da GitHub Actions gizli değişkenlerinden okunur (`keystore.properties.example`).
+
+```bash
+./gradlew :composeApp:bundleRelease -PversionCode=2   # Play'e yüklenecek AAB
+```
+
 ## Kamera yerleşimi ipuçları
 
 - Telefonu sabit bir yere koy, 2-3 metre uzaklaş. Baştan ayağa tüm vücudun görünmeli.
