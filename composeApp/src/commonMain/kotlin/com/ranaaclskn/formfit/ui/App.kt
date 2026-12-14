@@ -62,7 +62,13 @@ fun App() {
         ) { padding ->
             NavHost(nav, startDestination = Tab.WORKOUT.route, modifier = Modifier.padding(padding)) {
                 composable(Tab.WORKOUT.route) {
-                    WorkoutHomeScreen(onStart = { nav.navigate("session-live/$it") })
+                    WorkoutHomeScreen(
+                        onStart = { nav.navigate("session-live/$it") },
+                        onAbout = { nav.navigate("about") },
+                    )
+                }
+                composable("about") {
+                    AboutScreen(onBack = { nav.popBackStack() })
                 }
                 composable(Tab.PLANS.route) {
                     PlansScreen(
@@ -164,6 +170,8 @@ fun App() {
                 }
             }
         }
+        // İlk açılışta bir kez: sağlık uyarısı (mağaza kuralları ve kullanıcı güvenliği için)
+        HealthNoticeGate()
     }
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +60,7 @@ private fun Exercise.number(): String = (EXERCISES.indexOf(this) + 1).toString()
 
 /** Antrenman sekmesi: hareketler iki sütunlu kartlar halinde. */
 @Composable
-fun WorkoutHomeScreen(onStart: (String) -> Unit) {
+fun WorkoutHomeScreen(onStart: (String) -> Unit, onAbout: () -> Unit = {}) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val list = EXERCISES.filter {
@@ -85,7 +86,11 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit) {
     ) {
         item(span = { GridItemSpan(2) }) {
             Column(Modifier.padding(top = 20.dp, bottom = 4.dp)) {
-                Overline("FORMFIT · Antrenman")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Overline("FORMFIT · Antrenman", Modifier.weight(1f))
+                    // Hakkında: sağlık uyarısı, gizlilik politikası, sürüm
+                    RoundIconButton(Icons.Outlined.Info, "Hakkında", onAbout, Modifier.size(36.dp))
+                }
                 Spacer(Modifier.height(6.dp))
                 Text("BUGÜN NE\nÇALIŞIYORUZ?", style = MaterialTheme.typography.displayLarge, color = FfColors.Text)
                 Spacer(Modifier.height(10.dp))
