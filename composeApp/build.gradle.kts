@@ -36,6 +36,8 @@ kotlin {
             implementation(compose.ui)
             implementation(compose.components.resources)
             implementation(libs.navigation.compose)
+            // Sistem "geri" hareketini yakalamak için (antrenmandan yanlışlıkla çıkmayı önler)
+            implementation(libs.compose.ui.backhandler)
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.kotlinx.serialization.json)
         }

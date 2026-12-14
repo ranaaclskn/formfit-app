@@ -18,6 +18,10 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
@@ -155,5 +159,20 @@ actual fun CameraPoseView(
         }
     }
 
-    AndroidView(factory = { previewView }, modifier = modifier)
+    Box(modifier) {
+        AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        // Çok nadir: cihaz hareket algılayıcıyı çalıştıramazsa kullanıcı boşuna beklemesin
+        if (!analyzer.isAvailable) {
+            Text(
+                "Hareket algılayıcı bu cihazda başlatılamadı. Uygulamayı kapatıp yeniden açmayı dene.",
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(32.dp)
+                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                    .padding(20.dp),
+            )
+        }
+    }
 }

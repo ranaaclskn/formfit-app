@@ -125,14 +125,20 @@ fun App() {
                     val runId = e.savedStateHandle.get<String>("runId").orEmpty()
                     val index = e.savedStateHandle.get<String>("index")?.toIntOrNull() ?: 0
                     // Set numarası ekran açılırken bir kez hesaplanır
-                    val context = remember(planId, runId, index) {
+                    // Hareket de burada bulunur: program sonradan silinse bile ekran çökmez
+                    val started = remember(planId, runId, index) {
                         val plan = PlanRepository.find(planId) ?: return@remember null
                         val item = plan.items.getOrNull(index) ?: return@remember null
-                        val done = runProgress(plan, runId, HistoryRepository.sessions.value).items[index].doneSets
-                        PlanContext(plan.id, plan.name, runId, index, done + 1, item.sets, item.reps)
+                        val ex = exerciseById(item.exerciseId) ?: return@remember null
+                        val done = runProgress(plan, runId, HistoryRepository.sessions.value).items.getOrNull(index)?.doneSets ?: 0
+                        PlanContext(plan.id, plan.name, runId, index, done + 1, item.sets, item.reps) to ex
                     }
-                    val ex = context?.let { exerciseById(PlanRepository.find(planId)!!.items[index].exerciseId) }
-                    if (context == null || ex == null) return@composable
+                    if (started == null) {
+                        // Program/hareket artık yoksa boş ekranda kalma, geri dön
+                        LaunchedEffect(Unit) { nav.popBackStack() }
+                        return@composable
+                    }
+                    val (context, ex) = started
                     WorkoutScreen(
                         exercise = ex,
                         onClose = { nav.popBackStack() },
