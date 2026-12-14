@@ -187,6 +187,7 @@ fun WorkoutScreen(
 
     // Antrenman ve dinlenme boyunca ekran kararmasın
     KeepScreenOn()
+    DarkSystemBars()
 
     fun finishSet() {
         durationAtEnd = controller.elapsedMs()

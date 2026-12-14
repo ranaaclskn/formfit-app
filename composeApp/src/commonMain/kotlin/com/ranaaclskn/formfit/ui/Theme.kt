@@ -95,7 +95,7 @@ object FfPalettes {
 
 /** Ekranların kullandığı renkler; [palette] seçili temayı belirler. */
 object FfColors {
-    var palette: FfPalette = FfPalettes.Dark
+    var palette: FfPalette = FfPalettes.WhitePeach
     val Background get() = palette.background
     val Surface get() = palette.surface
     val SurfaceHigh get() = palette.surfaceHigh

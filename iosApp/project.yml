@@ -29,6 +29,8 @@ targets:
         # Uygulama yalnızca standart (muaf) şifreleme kullanır: App Store her yüklemede sormasın
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
+        # Uygulama açık renkli: telefon koyu moddayken de durum çubuğu yazıları koyu kalsın
+        UIUserInterfaceStyle: Light
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
