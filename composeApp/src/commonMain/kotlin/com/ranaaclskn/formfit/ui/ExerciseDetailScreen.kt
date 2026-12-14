@@ -71,7 +71,7 @@ fun ExerciseDetailScreen(exercise: Exercise, onBack: () -> Unit, onStartWorkout:
             }
 
             Box(Modifier.fillMaxWidth().height(340.dp).padding(horizontal = 20.dp, vertical = 8.dp)) {
-                ExerciseDemoView(exercise.demo, playing = playing, speed = speed, modifier = Modifier.fillMaxSize())
+                ExerciseDemoView(exercise, playing = playing, speed = speed, modifier = Modifier.fillMaxSize())
                 Row(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,

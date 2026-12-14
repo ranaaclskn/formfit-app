@@ -10,9 +10,11 @@ Built with **Kotlin Multiplatform + Compose Multiplatform** for Android and iOS 
 
 ## Screenshots
 
-<!-- Add your screenshots to docs/screenshots/ with these names, then delete this comment. -->
-| Live workout | Exercise guide | History & progress |
-|---|---|---|
+| Home | Exercise guide | Form feedback | Programs |
+|---|---|---|---|
+| ![Home](store/screenshots/1-home.png) | ![Guide](store/screenshots/2-howto.png) | ![Form feedback](store/screenshots/3-faults.png) | ![Programs](store/screenshots/4-prog.png) |
+
+---|---|---|
 | ![Workout](docs/screenshots/workout.png) | ![Guide](docs/screenshots/guide.png) | ![History](docs/screenshots/history.png) |
 
 ---
@@ -119,9 +121,19 @@ composeApp/src/desktopMain  desktop preview build
 iosApp/                     SwiftUI shell, AVFoundation + MediaPipe (PoseCamera.swift)
 ```
 
+## Releasing
+
+Step-by-step guide (Turkish): [`store/YAYIN-REHBERI.md`](store/YAYIN-REHBERI.md). Store texts, Play Console answers, screenshots and the feature graphic live in `store/`; the privacy policy is `docs/privacy.html` (served with GitHub Pages). The release signing key is read from `keystore.properties` or GitHub Actions secrets (see `keystore.properties.example`).
+
+```bash
+./gradlew :composeApp:bundleRelease -PversionCode=2   # AAB for Google Play
+```
+
+The app never connects to the internet: pose analysis runs fully on device and nothing is collected.
+
 ## Status
 
-Android and iOS builds; App Store and Google Play release is planned.
+Android and iOS builds; Google Play release first (Turkey), App Store later.
 
 ## License & model
 

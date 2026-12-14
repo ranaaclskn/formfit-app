@@ -15,3 +15,7 @@ iosApp/Pods/
 iosApp/iosApp.xcworkspace/
 iosApp/Podfile.lock
 iosApp/iosApp/Info.plist
+# İmza anahtarı ve şifreleri asla depoya girmez
+keystore.properties
+*.jks
+*.keystore
