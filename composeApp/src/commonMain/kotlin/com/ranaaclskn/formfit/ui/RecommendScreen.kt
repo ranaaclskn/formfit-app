@@ -301,7 +301,7 @@ private fun RecommendationResult(r: Recommendation, onAccept: () -> Unit, onChan
                         val ex = exerciseById(item.exerciseId) ?: return@forEachIndexed
                         if (j > 0) HorizontalDivider(color = FfColors.Border)
                         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ExerciseDemoView(ex.demo, playing = false, speed = 1f, showCue = false, stillProgress = 1f, modifier = Modifier.size(44.dp))
+                            ExerciseDemoView(ex, playing = false, speed = 1f, showCue = false, stillProgress = 1f, modifier = Modifier.size(44.dp))
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 ex.titleUpper(),

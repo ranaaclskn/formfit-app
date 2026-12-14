@@ -171,7 +171,7 @@ private fun ExerciseTile(ex: Exercise, onClick: () -> Unit) {
             .clickable(onClick = onClick),
     ) {
         ExerciseDemoView(
-            ex.demo,
+            ex,
             playing = false,
             speed = 1f,
             showCue = false,
@@ -277,7 +277,7 @@ private fun LibraryRow(ex: Exercise, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             ExerciseDemoView(
-                ex.demo,
+                ex,
                 playing = false,
                 speed = 1f,
                 showCue = false,
