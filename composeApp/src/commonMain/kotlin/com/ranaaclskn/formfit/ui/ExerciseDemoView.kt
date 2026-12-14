@@ -36,6 +36,7 @@ import com.ranaaclskn.formfit.demo.figure.FigEx
 import com.ranaaclskn.formfit.demo.figure.FigureLibrary
 import com.ranaaclskn.formfit.demo.figure.cycleMs
 import com.ranaaclskn.formfit.demo.figure.drawFigureCard
+import com.ranaaclskn.formfit.demo.figure.gymStyle
 import com.ranaaclskn.formfit.demo.figure.progressAt
 import com.ranaaclskn.formfit.model.EXERCISES
 import com.ranaaclskn.formfit.model.Exercise
@@ -115,7 +116,7 @@ fun ExerciseFigureView(
     val (progress, towardEnd) = if (!playing && cycle == 0f) stillProgress to true else figure.progressAt(cycle)
     val labels = figure.dual?.let { figure.dualLabels ?: listOf("Önden", "Yandan") }
 
-    Box(modifier.clip(RoundedCornerShape(if (showCue) 24.dp else 12.dp)).background(Color(0xFF262629))) {
+    Box(modifier.clip(RoundedCornerShape(if (showCue) 24.dp else 12.dp)).background(gymStyle.wallBottom)) {
         Canvas(Modifier.fillMaxSize()) {
             val u = 1.dp.toPx()
             // Küçük önizlemede kenar boşlukları da küçülür
@@ -129,7 +130,7 @@ fun ExerciseFigureView(
         }
         if (labels != null && showCue) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)) {
             for (l in labels) Text(
-                l, color = Color.White.copy(alpha = .55f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                l, color = gymStyle.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
             )
         }

@@ -146,7 +146,7 @@ private fun SpeedToggle(speed: Float, onChange: (Float) -> Unit) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) FfColors.OnAccent else FfColors.TextSecondary,
+                color = if (selected) FfColors.OnAccent else Color.White.copy(alpha = 0.8f),
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (selected) FfColors.Accent else Color.Transparent)

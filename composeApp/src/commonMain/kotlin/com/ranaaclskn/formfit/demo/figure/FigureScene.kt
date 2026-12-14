@@ -50,25 +50,102 @@ internal fun prepare(ex: FigEx): FloatArray {
     return b
 }
 
+/** Figürün arkasındaki salon sahnesinin renkleri. */
+data class GymStyle(
+    val name: String,
+    val wallTop: Color, val wallBottom: Color,
+    /** Duvar çizgileri ve pencere dolgusu. */
+    val wallLine: Color, val window: Color, val windowFrame: Color,
+    /** Duvar alt bandı (lambri) ve üstündeki ince şerit. */
+    val stripe: Color, val lowerWall: Color,
+    val rack: Color, val weight: Color,
+    val floorTop: Color, val floorBottom: Color, val floorLine: Color, val floorEdge: Color,
+    val shadow: Float, val divider: Color,
+    /** Sahne üstündeki "Önden / Yandan" yazıları. */
+    val label: Color = Color(59 / 255f, 31 / 255f, 43 / 255f, .6f),
+)
+
+object GymStyles {
+    /** İlk sürümdeki koyu salon. */
+    val Dark = GymStyle(
+        "Koyu salon",
+        wallTop = hex(0x323236), wallBottom = hex(0x262629),
+        wallLine = Color(1f, 1f, 1f, .035f), window = Color(1f, 1f, 1f, .035f), windowFrame = Color(1f, 1f, 1f, .05f),
+        stripe = Color(1f, 138 / 255f, 61 / 255f, .10f), lowerWall = Color(0f, 0f, 0f, .18f),
+        rack = Color(120 / 255f, 122 / 255f, 128 / 255f, .16f), weight = Color(20 / 255f, 20 / 255f, 22 / 255f, .45f),
+        floorTop = hex(0x1d1d1f), floorBottom = hex(0x141415), floorLine = Color(1f, 1f, 1f, .04f), floorEdge = Color(1f, 1f, 1f, .07f),
+        shadow = .65f, divider = Color(0f, 0f, 0f, .35f), label = Color(1f, 1f, 1f, .55f),
+    )
+
+    /** Açık gri, sade fotoğraf stüdyosu. */
+    val Studio = GymStyle(
+        "Aydınlık stüdyo",
+        wallTop = hex(0xF4F2F0), wallBottom = hex(0xE9E5E1),
+        wallLine = Color(0f, 0f, 0f, .03f), window = Color(1f, 1f, 1f, .7f), windowFrame = Color(0f, 0f, 0f, .06f),
+        stripe = Color(232 / 255f, 120 / 255f, 58 / 255f, .25f), lowerWall = Color(0f, 0f, 0f, .03f),
+        rack = Color(0f, 0f, 0f, .12f), weight = Color(40 / 255f, 40 / 255f, 44 / 255f, .30f),
+        floorTop = hex(0xDCD6D0), floorBottom = hex(0xCFC8C1), floorLine = Color(0f, 0f, 0f, .05f), floorEdge = Color(0f, 0f, 0f, .08f),
+        shadow = .28f, divider = Color(0f, 0f, 0f, .10f),
+    )
+
+    /** Uygulamanın şeftali rengiyle sıcak salon. */
+    val Peach = GymStyle(
+        "Şeftali salon",
+        wallTop = hex(0xFDEDE2), wallBottom = hex(0xF8DFCF),
+        wallLine = Color(232 / 255f, 120 / 255f, 58 / 255f, .06f), window = Color(1f, 1f, 1f, .65f), windowFrame = Color(232 / 255f, 120 / 255f, 58 / 255f, .15f),
+        stripe = Color(232 / 255f, 120 / 255f, 58 / 255f, .35f), lowerWall = Color(232 / 255f, 120 / 255f, 58 / 255f, .05f),
+        rack = Color(59 / 255f, 31 / 255f, 43 / 255f, .14f), weight = Color(59 / 255f, 31 / 255f, 43 / 255f, .30f),
+        floorTop = hex(0xEBCDB8), floorBottom = hex(0xE0BCA3), floorLine = Color(59 / 255f, 31 / 255f, 43 / 255f, .06f), floorEdge = Color(59 / 255f, 31 / 255f, 43 / 255f, .10f),
+        shadow = .25f, divider = Color(59 / 255f, 31 / 255f, 43 / 255f, .12f),
+    )
+
+    /** Gün ışığı alan salon: beyaz duvar, mavi gökyüzü pencereleri, açık ahşap zemin. */
+    val Daylight = GymStyle(
+        "Gün ışığı salon",
+        wallTop = hex(0xFAFAF8), wallBottom = hex(0xEEEEEA),
+        wallLine = Color(0f, 0f, 0f, .025f), window = hex(0xCFE6F6), windowFrame = hex(0xB9C4CC),
+        stripe = Color(232 / 255f, 120 / 255f, 58 / 255f, .30f), lowerWall = Color(0f, 0f, 0f, .03f),
+        rack = Color(0f, 0f, 0f, .14f), weight = Color(40 / 255f, 40 / 255f, 44 / 255f, .35f),
+        floorTop = hex(0xE6CCA6), floorBottom = hex(0xD5B58A), floorLine = Color(120 / 255f, 80 / 255f, 40 / 255f, .10f), floorEdge = Color(120 / 255f, 80 / 255f, 40 / 255f, .15f),
+        shadow = .30f, divider = Color(0f, 0f, 0f, .10f),
+    )
+
+    /** Orta açıklıkta, gri tonlu modern salon. */
+    val SoftGray = GymStyle(
+        "Yumuşak gri salon",
+        wallTop = hex(0xD9DBDE), wallBottom = hex(0xC9CCD0),
+        wallLine = Color(1f, 1f, 1f, .25f), window = Color(1f, 1f, 1f, .45f), windowFrame = Color(1f, 1f, 1f, .6f),
+        stripe = Color(232 / 255f, 120 / 255f, 58 / 255f, .45f), lowerWall = Color(0f, 0f, 0f, .05f),
+        rack = Color(0f, 0f, 0f, .18f), weight = Color(30 / 255f, 30 / 255f, 34 / 255f, .45f),
+        floorTop = hex(0xA9ADB3), floorBottom = hex(0x9A9EA5), floorLine = Color(1f, 1f, 1f, .10f), floorEdge = Color(1f, 1f, 1f, .25f),
+        shadow = .35f, divider = Color(0f, 0f, 0f, .15f),
+    )
+
+    val all = listOf(Dark, Studio, Peach, Daylight, SoftGray)
+}
+
+/** Kartlarda kullanılan salon sahnesi. */
+var gymStyle: GymStyle = GymStyles.Dark
+
 /** Sade spor salonu arka planı. */
 private fun DrawScope.gymBg(w: Float, h: Float, fy: Float, u: Float) {
-    drawRect(Brush.verticalGradient(listOf(hex(0x323236), hex(0x262629)), 0f, fy), Offset.Zero, Size(w, fy))
-    val faint = Color(1f, 1f, 1f, .035f)
+    val g = gymStyle
+    drawRect(Brush.verticalGradient(listOf(g.wallTop, g.wallBottom), 0f, fy), Offset.Zero, Size(w, fy))
     var x = 40 * u
-    while (x < w) { drawLine(faint, Offset(x, 0f), Offset(x, fy), u); x += 70 * u }
+    while (x < w) { drawLine(g.wallLine, Offset(x, 0f), Offset(x, fy), u); x += 70 * u }
     val wy = fy * .18f; val wh = fy * .32f
     for (i in 0 until 3) {
         val px = w * .08f + i * w * .12f
-        drawRect(faint, Offset(px, wy), Size(w * .1f, wh))
-        drawRect(Color(1f, 1f, 1f, .05f), Offset(px, wy), Size(w * .1f, wh), style = Stroke(u))
+        drawRect(g.window, Offset(px, wy), Size(w * .1f, wh))
+        drawRect(g.windowFrame, Offset(px, wy), Size(w * .1f, wh), style = Stroke(u))
     }
-    drawRect(Color(1f, 138 / 255f, 61 / 255f, .10f), Offset(0f, fy * .62f), Size(w, 3 * u))
-    drawRect(Color(0f, 0f, 0f, .18f), Offset(0f, fy * .62f + 3 * u), Size(w, fy * .38f - 3 * u))
+    drawRect(g.stripe, Offset(0f, fy * .62f), Size(w, 3 * u))
+    drawRect(g.lowerWall, Offset(0f, fy * .62f + 3 * u), Size(w, fy * .38f - 3 * u))
     // dambıl rafı (sağ köşe)
-    val rx = w * .80f; val rw = w * .17f; val ry = fy - 46 * u; val rack = Color(120 / 255f, 122 / 255f, 128 / 255f, .16f)
+    val rx = w * .80f; val rw = w * .17f; val ry = fy - 46 * u; val rack = g.rack
     drawRect(rack, Offset(rx, ry), Size(rw, 3 * u)); drawRect(rack, Offset(rx, ry + 20 * u), Size(rw, 3 * u))
     drawRect(rack, Offset(rx + 3 * u, ry), Size(3 * u, 46 * u)); drawRect(rack, Offset(rx + rw - 6 * u, ry), Size(3 * u, 46 * u))
-    val db = Color(20 / 255f, 20 / 255f, 22 / 255f, .45f)
+    val db = g.weight
     for (yy in listOf(ry - 5 * u, ry + 15 * u)) {
         var xx = rx + 10 * u
         while (xx < rx + rw - 10 * u) {
@@ -80,11 +157,11 @@ private fun DrawScope.gymBg(w: Float, h: Float, fy: Float, u: Float) {
     }
     // plaka ağacı (sol köşe)
     val px = w * .06f
-    drawRect(Color(120 / 255f, 122 / 255f, 128 / 255f, .14f), Offset(px, fy - 40 * u), Size(3 * u, 40 * u))
-    for ((yy, r) in listOf(fy - 32 * u to 9 * u, fy - 14 * u to 11 * u)) drawCircle(Color(15 / 255f, 15 / 255f, 17 / 255f, .45f), r, Offset(px + 1.5f * u, yy))
+    drawRect(rack, Offset(px, fy - 40 * u), Size(3 * u, 40 * u))
+    for ((yy, r) in listOf(fy - 32 * u to 9 * u, fy - 14 * u to 11 * u)) drawCircle(db, r, Offset(px + 1.5f * u, yy))
     // zemin
-    drawRect(Brush.verticalGradient(listOf(hex(0x1d1d1f), hex(0x141415)), fy, h), Offset(0f, fy), Size(w, h - fy))
-    val tile = Color(1f, 1f, 1f, .04f)
+    drawRect(Brush.verticalGradient(listOf(g.floorTop, g.floorBottom), fy, h), Offset(0f, fy), Size(w, h - fy))
+    val tile = g.floorLine
     for (i in -12..12) drawLine(tile, Offset(w / 2 + i * 40 * u, fy), Offset(w / 2 + i * 90 * u, h), u)
     for (t in listOf(.35f, .75f)) { val y = fy + (h - fy) * t; drawLine(tile, Offset(0f, y), Offset(w, y), u) }
 }
@@ -105,9 +182,9 @@ internal fun DrawScope.drawFigureView(ex: FigEx, p: Float, w: Float, h: Float, u
     val xs = j.filterKeys { !it.startsWith("_") }.values.filter { it.y > ex.floorY - 8 }.map { it.x }
     if (xs.isNotEmpty()) {
         val a = xs.min(); val b = xs.max(); val cx = (a + b) / 2 * k + ox; val rx = ((b - a) / 2 + 18) * k; val ry = 5 * k
-        drawOval(Brush.radialGradient(listOf(Color(0f, 0f, 0f, .65f), Color.Transparent), Offset(cx, fy), rx), Offset(cx - rx, fy - ry), Size(2 * rx, 2 * ry))
+        drawOval(Brush.radialGradient(listOf(Color(0f, 0f, 0f, gymStyle.shadow), Color.Transparent), Offset(cx, fy), rx), Offset(cx - rx, fy - ry), Size(2 * rx, 2 * ry))
     }
-    drawLine(Color(1f, 1f, 1f, .07f), Offset(0f, fy), Offset(w, fy), u)
+    drawLine(gymStyle.floorEdge, Offset(0f, fy), Offset(w, fy), u)
     q?.back?.invoke(e, j, ex)
     // hareket yolu (küçük önizlemede çizilmez)
     if (!compact) drawTrack(ex, tx, u)
@@ -144,6 +221,6 @@ internal fun DrawScope.drawFigureCard(ex: FigEx, p: Float, u: Float, top: Float,
             else drawFigureView(d, p, w - half, h, u, top, pad, compact)
         }
     }
-    drawRect(Color(0f, 0f, 0f, .35f), Offset(half - .5f, 0f), Size(1f, h))
+    drawRect(gymStyle.divider, Offset(half - .5f, 0f), Size(1f, h))
 }
 
