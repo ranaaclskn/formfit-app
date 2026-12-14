@@ -38,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -325,7 +326,8 @@ fun WorkoutScreen(
                 exercise,
                 placement = controller.placement,
                 onStart = { stage = Stage.COUNTDOWN },
-                onShowHowTo = onShowHowTo,
+                // Serbest antrenmanda anlatım hazırlık ekranında görüldü; sağ üstteki küçük gösterim yeterli
+                onShowHowTo = if (plan != null) onShowHowTo else null,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
             Stage.COUNTDOWN -> Column(
@@ -456,12 +458,29 @@ private fun CheckLine(label: String, ok: Boolean) {
 @Composable
 private fun MiniDemo(exercise: Exercise) {
     var large by remember { mutableStateOf(false) }
+    var hidden by remember { mutableStateOf(false) }
+    if (hidden) {
+        // Gizlenince yerinde küçük bir düğme kalır; dokununca gösterim geri gelir
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                .clickable { hidden = false }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("NASIL YAPILIR", style = MaterialTheme.typography.labelSmall, color = Color.White)
+        }
+        return
+    }
     Column(
         Modifier
             .width(if (large) 200.dp else 112.dp)
             .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(18.dp))
-            .clickable { large = !large },
+            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(18.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ExerciseDemoView(
@@ -469,16 +488,26 @@ private fun MiniDemo(exercise: Exercise) {
             playing = true,
             speed = 1f,
             showCue = large,
-            modifier = Modifier.fillMaxWidth().height(if (large) 240.dp else 132.dp),
+            modifier = Modifier.fillMaxWidth().height(if (large) 240.dp else 132.dp).clickable { large = !large },
         )
-        Text(
-            if (large) "KÜÇÜLT" else "NASIL YAPILIR",
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-            modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f)).padding(vertical = 4.dp),
-            textAlign = TextAlign.Center,
-        )
+        // Alt şerit: büyüt/küçült ve gizle (gösterim ekranı kapatıyorsa tamamen kaldırılabilsin)
+        Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f))) {
+            MiniDemoAction(if (large) "KÜÇÜLT" else "BÜYÜT", Modifier.weight(1f)) { large = !large }
+            Box(Modifier.width(1.dp).height(22.dp).background(Color.White.copy(alpha = 0.2f)))
+            MiniDemoAction("GİZLE", Modifier.weight(1f)) { hidden = true; large = false }
+        }
     }
+}
+
+@Composable
+private fun MiniDemoAction(text: String, modifier: Modifier, onClick: () -> Unit) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        modifier = modifier.clickable(onClick = onClick).padding(vertical = 5.dp),
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -528,7 +557,7 @@ private fun SetupCard(
     exercise: Exercise,
     placement: Placement,
     onStart: () -> Unit,
-    onShowHowTo: () -> Unit,
+    onShowHowTo: (() -> Unit)?,
     modifier: Modifier,
 ) {
     Column(
@@ -565,7 +594,7 @@ private fun SetupCard(
         )
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton("Nasıl yapılır", onShowHowTo, Modifier.weight(1f))
+            if (onShowHowTo != null) SecondaryButton("Nasıl yapılır", onShowHowTo, Modifier.weight(1f))
             PrimaryButton("Başla", onStart, Modifier.weight(1f))
         }
     }

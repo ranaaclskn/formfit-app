@@ -133,7 +133,7 @@ fun ExerciseDetailScreen(exercise: Exercise, onBack: () -> Unit, onStartWorkout:
 }
 
 @Composable
-private fun SpeedToggle(speed: Float, onChange: (Float) -> Unit) {
+internal fun SpeedToggle(speed: Float, onChange: (Float) -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(50))

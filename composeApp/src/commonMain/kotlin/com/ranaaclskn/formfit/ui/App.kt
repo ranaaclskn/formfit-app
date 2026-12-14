@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -63,7 +64,8 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
             NavHost(nav, startDestination = startRoute, modifier = Modifier.padding(padding)) {
                 composable(Tab.WORKOUT.route) {
                     WorkoutHomeScreen(
-                        onStart = { nav.navigate("session-live/$it") },
+                        // Önce hazırlık ekranı; kamera ancak "Antrenmana başla" ile açılır
+                        onStart = { nav.navigate("prep/$it") },
                         onAbout = { nav.navigate("about") },
                     )
                 }
@@ -158,6 +160,17 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         exercise = ex,
                         onBack = { nav.popBackStack() },
                         onStartWorkout = { nav.navigate("session-live/${ex.id}") },
+                    )
+                }
+                composable("prep/{id}") { e ->
+                    val ex = exerciseById(e.savedStateHandle.get<String>("id").orEmpty()) ?: return@composable
+                    val sessions by HistoryRepository.sessions.collectAsState()
+                    PrepScreen(
+                        exercise = ex,
+                        timesDone = sessions.count { it.exerciseId == ex.id },
+                        onBack = { nav.popBackStack() },
+                        onFullGuide = { nav.navigate("exercise/${ex.id}") },
+                        onStart = { _, _ -> nav.navigate("session-live/${ex.id}") },
                     )
                 }
                 composable("session-live/{id}") { e ->
