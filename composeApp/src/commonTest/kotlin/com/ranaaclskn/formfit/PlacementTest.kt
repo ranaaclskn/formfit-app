@@ -46,6 +46,14 @@ class PlacementTest {
     }
 
     @Test
+    fun tooFarAwayIsReported() {
+        val far = checkPlacement(frame("squat", scale = 0.3f), CameraAngle.SIDE)
+        assertTrue(far.bodyVisible)
+        assertFalse(far.ok)
+        assertEquals("Biraz yaklaş, vücudun kadrajda küçük kalıyor", far.message)
+    }
+
+    @Test
     fun cutOffBodyAndNoPersonAreReported() {
         // Ayaklar kadrajın altından taşıyor
         val cut = checkPlacement(frame("squat", shiftY = 0.3f), CameraAngle.SIDE)

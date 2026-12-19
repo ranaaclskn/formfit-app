@@ -1,6 +1,7 @@
 package com.ranaaclskn.formfit.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.heightIn
 import com.ranaaclskn.formfit.model.Gear
 import com.ranaaclskn.formfit.data.usesWeight
 import com.ranaaclskn.formfit.data.lastWeightFor
@@ -567,8 +568,37 @@ private fun SetupCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CheckLine("Tüm vücut kadrajda", placement.bodyVisible)
+            CheckLine("Mesafe uygun", placement.distanceOk == true)
             CheckLine(exercise.cameraAngle.title.replace(" çek", "") + " açı", placement.angleOk == true)
             Text(placement.message, style = MaterialTheme.typography.bodySmall, color = if (placement.ok) FfColors.Good else FfColors.Warn)
+        }
+        // Salonda telefonu nereye koyacağını bilmeyenler için rehber
+        var showGuide by remember { mutableStateOf(false) }
+        Text(
+            "Telefonu nereye koyacağım? Rehberi aç →",
+            style = MaterialTheme.typography.labelLarge,
+            color = FfColors.Text,
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { showGuide = true }.padding(vertical = 4.dp),
+        )
+        if (showGuide) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = { showGuide = false }) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 640.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(FfColors.Surface)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 18.dp),
+                ) {
+                    Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("YERLEŞİM REHBERİ", style = MaterialTheme.typography.headlineMedium, color = FfColors.Text, modifier = Modifier.weight(1f))
+                        RoundIconButton(Icons.Filled.Close, "Kapat", { showGuide = false })
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    PlacementGuide()
+                }
+            }
         }
         Text(
             "Başla'ya bastıktan sonra 5 saniyen var. İskelet çizgileri tüm vücudunda görünüyorsa hazırsın.",
