@@ -13,6 +13,8 @@ data class PlanItem(
     val exerciseId: String,
     val sets: Int,
     val reps: Int,
+    /** Aletli hareketlerde hedef ağırlık (kg); vücut ağırlığıyla yapılanlarda null. */
+    val weightKg: Float? = null,
 )
 
 /** Kullanıcının çalışma programındaki bir gün: "İtiş Günü" gibi. */

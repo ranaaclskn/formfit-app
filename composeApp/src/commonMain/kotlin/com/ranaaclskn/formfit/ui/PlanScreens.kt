@@ -45,6 +45,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.ranaaclskn.formfit.data.usesWeight
+import com.ranaaclskn.formfit.data.formatKg
+import com.ranaaclskn.formfit.data.defaultWeight
+import com.ranaaclskn.formfit.data.WEIGHT_STEP
 import com.ranaaclskn.formfit.data.programName
 import com.ranaaclskn.formfit.data.orderedPrograms
 import com.ranaaclskn.formfit.data.DEFAULT_PROGRAM
@@ -515,7 +519,10 @@ fun PlanDetailScreen(
                         Text(ex.titleUpper(), style = MaterialTheme.typography.titleLarge, color = FfColors.Text)
                         Overline(ex.category.title)
                     }
-                    Text("${item.sets} × ${item.reps}", style = MaterialTheme.typography.headlineMedium, color = FfColors.Text)
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("${item.sets} × ${item.reps}", style = MaterialTheme.typography.headlineMedium, color = FfColors.Text)
+                        item.weightKg?.let { Overline(formatKg(it)) }
+                    }
                     Spacer(Modifier.width(12.dp))
                     // Bu hareketten form kontrolüne hemen başla
                     Box(
@@ -716,6 +723,21 @@ fun PlanEditScreen(planId: String?, onDone: (planId: String, start: Boolean) -> 
                         Stepper("Set", item.sets, 1..10, Modifier.weight(1f)) { planItems[i] = item.copy(sets = it) }
                         Stepper("Tekrar", item.reps, 1..50, Modifier.weight(1f)) { planItems[i] = item.copy(reps = it) }
                     }
+                    if (ex.usesWeight) {
+                        Spacer(Modifier.height(10.dp))
+                        val kg = item.weightKg ?: defaultWeight(ex)
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(FfColors.SurfaceHigh).padding(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SmallTextButton("−") { planItems[i] = item.copy(weightKg = (kg - WEIGHT_STEP).coerceAtLeast(0f)) }
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(formatKg(kg), style = MaterialTheme.typography.headlineMedium, color = FfColors.Text)
+                                Overline("Hedef ağırlık")
+                            }
+                            SmallTextButton("+") { planItems[i] = item.copy(weightKg = kg + WEIGHT_STEP) }
+                        }
+                    }
                 }
             }
             Row(
@@ -765,7 +787,7 @@ fun PlanEditScreen(planId: String?, onDone: (planId: String, start: Boolean) -> 
     if (picking) {
         ExercisePicker(
             onPick = { ex ->
-                planItems.add(PlanItem(ex.id, ex.sets, ex.reps))
+                planItems.add(PlanItem(ex.id, ex.sets, ex.reps, if (ex.usesWeight) defaultWeight(ex) else null))
                 picking = false
             },
             onDismiss = { picking = false },
@@ -975,7 +997,10 @@ fun PlanRunScreen(
                             )
                             Text(ex.titleUpper(), style = MaterialTheme.typography.titleLarge, color = FfColors.Text)
                         }
-                        Text("${p.item.sets} × ${p.item.reps}", style = MaterialTheme.typography.headlineMedium, color = FfColors.TextSecondary)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("${p.item.sets} × ${p.item.reps}", style = MaterialTheme.typography.headlineMedium, color = FfColors.TextSecondary)
+                            p.item.weightKg?.let { Overline(formatKg(it)) }
+                        }
                     }
                     Spacer(Modifier.height(14.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

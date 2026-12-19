@@ -123,7 +123,7 @@ fun App() {
                         val plan = PlanRepository.find(planId) ?: return@remember null
                         val item = plan.items.getOrNull(index) ?: return@remember null
                         val done = runProgress(plan, runId, HistoryRepository.sessions.value).items[index].doneSets
-                        PlanContext(plan.id, plan.name, runId, index, done + 1, item.sets, item.reps)
+                        PlanContext(plan.id, plan.name, runId, index, done + 1, item.sets, item.reps, item.weightKg)
                     }
                     val ex = context?.let { exerciseById(PlanRepository.find(planId)!!.items[index].exerciseId) }
                     if (context == null || ex == null) return@composable
