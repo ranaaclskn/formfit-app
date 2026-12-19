@@ -34,7 +34,7 @@ fun PlacementIllustration(modifier: Modifier = Modifier) {
         Text(
             "2–3 METRE · BEL HİZASI",
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
+            color = FfColors.Text,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
         )
     }
@@ -48,26 +48,27 @@ private fun PlacementDrawing() {
             .fillMaxWidth()
             .height(200.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF161616)),
+            .background(FfColors.Card),
     ) {
         val floor = size.height - 40.dp.toPx()
-        val muted = Color.White.copy(alpha = 0.35f)
+        val ink = FfColors.Text
+        val muted = ink.copy(alpha = 0.35f)
         drawLine(muted, Offset(16.dp.toPx(), floor), Offset(size.width - 16.dp.toPx(), floor), 2.dp.toPx())
 
         // Telefon tripod üzerinde, bel hizasında
         val phoneX = size.width * 0.18f
         val phoneTop = floor - 118.dp.toPx()
         val legW = 2.5.dp.toPx()
-        drawLine(Color.White, Offset(phoneX, phoneTop + 38.dp.toPx()), Offset(phoneX - 16.dp.toPx(), floor), legW, StrokeCap.Round)
-        drawLine(Color.White, Offset(phoneX, phoneTop + 38.dp.toPx()), Offset(phoneX + 16.dp.toPx(), floor), legW, StrokeCap.Round)
-        drawLine(Color.White, Offset(phoneX, phoneTop + 38.dp.toPx()), Offset(phoneX, floor), legW, StrokeCap.Round)
+        drawLine(ink, Offset(phoneX, phoneTop + 38.dp.toPx()), Offset(phoneX - 16.dp.toPx(), floor), legW, StrokeCap.Round)
+        drawLine(ink, Offset(phoneX, phoneTop + 38.dp.toPx()), Offset(phoneX + 16.dp.toPx(), floor), legW, StrokeCap.Round)
+        drawLine(ink, Offset(phoneX, phoneTop + 38.dp.toPx()), Offset(phoneX, floor), legW, StrokeCap.Round)
         drawRoundRect(
-            Color.White,
+            ink,
             topLeft = Offset(phoneX - 12.dp.toPx(), phoneTop),
             size = Size(24.dp.toPx(), 40.dp.toPx()),
             cornerRadius = CornerRadius(5.dp.toPx()),
         )
-        drawCircle(Color(0xFF161616), 3.dp.toPx(), Offset(phoneX + 6.dp.toPx(), phoneTop + 7.dp.toPx()))
+        drawCircle(FfColors.Card, 3.dp.toPx(), Offset(phoneX + 6.dp.toPx(), phoneTop + 7.dp.toPx()))
 
         // Kişi (yandan, ayakta)
         val px = size.width * 0.74f
@@ -77,8 +78,8 @@ private fun PlacementDrawing() {
         listOf(
             Joint.HIP_C to Joint.NECK, Joint.HIP_L to Joint.KN_L, Joint.KN_L to Joint.AN_L, Joint.AN_L to Joint.TOE_L,
             Joint.SH_L to Joint.EL_L, Joint.EL_L to Joint.WR_L,
-        ).forEach { (a, b) -> drawLine(Color.White, p(a), p(b), w, StrokeCap.Round) }
-        drawCircle(Color.White, 9f * scale, p(Joint.HEAD))
+        ).forEach { (a, b) -> drawLine(ink, p(a), p(b), w, StrokeCap.Round) }
+        drawCircle(ink, 9f * scale, p(Joint.HEAD))
 
         // Görüş alanı ve mesafe oku
         val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
@@ -86,9 +87,9 @@ private fun PlacementDrawing() {
         drawLine(muted, lens, Offset(px + 30.dp.toPx(), p(Joint.HEAD).y - 14.dp.toPx()), 1.5.dp.toPx(), pathEffect = dash)
         drawLine(muted, lens, Offset(px + 30.dp.toPx(), floor), 1.5.dp.toPx(), pathEffect = dash)
         val arrowY = floor + 14.dp.toPx()
-        drawLine(Color.White, Offset(phoneX, arrowY), Offset(px, arrowY), 2.dp.toPx())
-        drawLine(Color.White, Offset(phoneX, arrowY), Offset(phoneX + 8.dp.toPx(), arrowY - 6.dp.toPx()), 2.dp.toPx())
-        drawLine(Color.White, Offset(px, arrowY), Offset(px - 8.dp.toPx(), arrowY - 6.dp.toPx()), 2.dp.toPx())
+        drawLine(ink, Offset(phoneX, arrowY), Offset(px, arrowY), 2.dp.toPx())
+        drawLine(ink, Offset(phoneX, arrowY), Offset(phoneX + 8.dp.toPx(), arrowY - 6.dp.toPx()), 2.dp.toPx())
+        drawLine(ink, Offset(px, arrowY), Offset(px - 8.dp.toPx(), arrowY - 6.dp.toPx()), 2.dp.toPx())
     }
 }
 
