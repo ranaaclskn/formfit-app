@@ -35,6 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.ranaaclskn.formfit.data.localDayNumber
+import com.ranaaclskn.formfit.data.currentStreak
+import com.ranaaclskn.formfit.data.badges
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +64,7 @@ private fun Exercise.number(): String = (EXERCISES.indexOf(this) + 1).toString()
 
 /** Antrenman sekmesi: hareketler iki sütunlu kartlar halinde. */
 @Composable
-fun WorkoutHomeScreen(onStart: (String) -> Unit) {
+fun WorkoutHomeScreen(onStart: (String) -> Unit, onSettings: () -> Unit, onBadges: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val list = EXERCISES.filter {
@@ -87,7 +91,10 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit) {
         item(span = { GridItemSpan(2) }) {
             Column(Modifier.padding(top = 20.dp, bottom = 4.dp)) {
                 val userName by SettingsRepository.settings.collectAsState()
-                Overline(if (userName.name.isNotBlank()) "Merhaba, ${userName.name}" else "FORMFIT · Antrenman")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Overline(if (userName.name.isNotBlank()) "Merhaba, ${userName.name}" else "FORMFIT · Antrenman", Modifier.weight(1f))
+                    RoundIconButton(Icons.Filled.Settings, "Ayarlar", onSettings)
+                }
                 Spacer(Modifier.height(6.dp))
                 Text("BUGÜN NE\nÇALIŞIYORUZ?", style = MaterialTheme.typography.displayLarge, color = FfColors.Text)
                 Spacer(Modifier.height(10.dp))
@@ -103,7 +110,30 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit) {
                 workouts = thisWeek.size,
                 reps = weekReps,
                 accuracy = if (weekReps == 0) null else weekCorrect * 100 / weekReps,
+                streak = currentStreak(sessions.map { localDayNumber(it.startedAt) }.toSet(), localDayNumber(nowMillis())),
             )
+        }
+        item(span = { GridItemSpan(2) }) {
+            val all = badges(sessions)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .border(1.dp, FfColors.Border, RoundedCornerShape(20.dp))
+                    .clickable(onClick = onBadges)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Overline("Rozetler", color = FfColors.Text)
+                    Text("${all.count { it.earned }}/${all.size} kazanıldı", style = MaterialTheme.typography.bodySmall, color = FfColors.TextMuted)
+                }
+                // Kazanılanlar önce, en fazla 5 tane
+                all.sortedByDescending { it.earned }.take(5).forEach { b ->
+                    Spacer(Modifier.width(6.dp))
+                    BadgeMedal(b, 34)
+                }
+            }
         }
         // Arama çubuğu filtrelerin hemen üstünde: önce ara, sonra kategoriyle daralt
         item(span = { GridItemSpan(2) }) {
@@ -131,7 +161,7 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit) {
 }
 
 @Composable
-private fun WeekStrip(workouts: Int, reps: Int, accuracy: Int?) {
+private fun WeekStrip(workouts: Int, reps: Int, accuracy: Int?, streak: Int) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -147,6 +177,12 @@ private fun WeekStrip(workouts: Int, reps: Int, accuracy: Int?) {
                 if (workouts == 0) "İLK ANTRENMANINI BAŞLAT" else "$workouts ANTRENMAN · $reps TEKRAR",
                 style = MaterialTheme.typography.titleLarge,
                 color = FfColors.OnAccent,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                if (streak > 0) "🔥 $streak günlük seri" else "Bugün antrenman yap, serini başlat",
+                style = MaterialTheme.typography.bodySmall,
+                color = FfColors.OnAccent.copy(alpha = 0.75f),
             )
         }
         if (accuracy != null) {

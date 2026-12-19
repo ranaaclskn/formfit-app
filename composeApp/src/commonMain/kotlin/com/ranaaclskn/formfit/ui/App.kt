@@ -71,7 +71,11 @@ fun App() {
         ) { padding ->
             NavHost(nav, startDestination = Tab.WORKOUT.route, modifier = Modifier.padding(padding)) {
                 composable(Tab.WORKOUT.route) {
-                    WorkoutHomeScreen(onStart = { nav.navigate("session-live/$it") })
+                    WorkoutHomeScreen(
+                        onStart = { nav.navigate("session-live/$it") },
+                        onSettings = { nav.navigate("settings") },
+                        onBadges = { nav.navigate("badges") },
+                    )
                 }
                 composable(Tab.PLANS.route) {
                     PlansScreen(
@@ -143,6 +147,8 @@ fun App() {
                         plan = context,
                     )
                 }
+                composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+                composable("badges") { BadgesScreen(onBack = { nav.popBackStack() }) }
                 composable(Tab.LIBRARY.route) {
                     LibraryScreen(onOpen = { nav.navigate("exercise/$it") })
                 }

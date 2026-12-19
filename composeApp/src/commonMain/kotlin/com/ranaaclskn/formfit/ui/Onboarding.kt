@@ -85,9 +85,13 @@ fun OnboardingScreen(onDone: () -> Unit) {
             when (step) {
                 0 -> WelcomeStep()
                 1 -> ProfileStep(name, { name = it }, goal, { goal = it }, level, { level = it })
-                else -> {
+                2 -> {
                     ScreenHeader("Kurulum · 3/$steps", "Telefonu yerleştir", "Doğru sayım için kameranın seni tam ve doğru açıdan görmesi gerekiyor.")
                     PlacementGuide()
+                }
+                else -> {
+                    ScreenHeader("Kurulum · 4/$steps", "Hatırlatıcı kur", "Düzenli antrenman en büyük fark yaratan şey. İstersen her gün aynı saatte hatırlatalım.")
+                    ReminderSettings(Modifier.padding(horizontal = 20.dp))
                 }
             }
         }
@@ -115,7 +119,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
 }
 
 /** Rehberdeki adım sayısı. */
-const val ONBOARDING_STEPS = 3
+const val ONBOARDING_STEPS = 4
 
 @Composable
 private fun WelcomeStep() {
