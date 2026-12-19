@@ -13,6 +13,7 @@ import com.ranaaclskn.formfit.ui.BadgesScreen
 import com.ranaaclskn.formfit.ui.FfColors
 import com.ranaaclskn.formfit.ui.FormFitTheme
 import com.ranaaclskn.formfit.ui.OnboardingScreen
+import com.ranaaclskn.formfit.ui.PrepScreen
 import com.ranaaclskn.formfit.ui.SettingsScreen
 import com.ranaaclskn.formfit.ui.WorkoutHomeScreen
 import com.ranaaclskn.formfit.ui.WorkoutScreen
@@ -48,5 +49,6 @@ class ScreenshotTest {
         shot("3-hazirlik-kilo") { WorkoutScreen(exerciseById("bench-press")!!, onClose = {}, onShowHowTo = {}) }
         shot("4-ayarlar") { SettingsScreen(onBack = {}) }
         shot("5-rozetler") { BadgesScreen(onBack = {}) }
+        shot("6-hazirlik") { PrepScreen(exerciseById("squat")!!, timesDone = 0, onBack = {}, onFullGuide = {}, onStart = { _, _ -> }) }
     }
 }
