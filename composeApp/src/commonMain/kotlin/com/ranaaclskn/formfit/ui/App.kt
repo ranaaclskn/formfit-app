@@ -72,7 +72,8 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
             NavHost(nav, startDestination = startRoute, modifier = Modifier.padding(padding)) {
                 composable(Tab.WORKOUT.route) {
                     WorkoutHomeScreen(
-                        onStart = { nav.navigate("session-live/$it") },
+                        // Önce hazırlık ekranı; kamera ancak "Antrenmana başla" ile açılır
+                        onStart = { nav.navigate("prep/$it") },
                         onSettings = { nav.navigate("settings") },
                         onBadges = { nav.navigate("badges") },
                         onAbout = { nav.navigate("about") },
@@ -173,12 +174,33 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         onStartWorkout = { nav.navigate("session-live/${ex.id}") },
                     )
                 }
+                composable("prep/{id}") { e ->
+                    val ex = exerciseById(e.savedStateHandle.get<String>("id").orEmpty()) ?: return@composable
+                    val sessions by HistoryRepository.sessions.collectAsState()
+                    PrepScreen(
+                        exercise = ex,
+                        timesDone = sessions.count { it.exerciseId == ex.id },
+                        onBack = { nav.popBackStack() },
+                        onFullGuide = { nav.navigate("exercise/${ex.id}") },
+                        onStart = { sets, reps -> nav.navigate("session-live/${ex.id}/$sets/$reps") },
+                    )
+                }
                 composable("session-live/{id}") { e ->
                     val ex = exerciseById(e.savedStateHandle.get<String>("id").orEmpty()) ?: return@composable
                     WorkoutScreen(
                         exercise = ex,
                         onClose = { nav.popBackStack() },
                         onShowHowTo = { nav.navigate("exercise/${ex.id}") },
+                    )
+                }
+                composable("session-live/{id}/{sets}/{reps}") { e ->
+                    val ex = exerciseById(e.savedStateHandle.get<String>("id").orEmpty()) ?: return@composable
+                    WorkoutScreen(
+                        exercise = ex,
+                        onClose = { nav.popBackStack() },
+                        onShowHowTo = { nav.navigate("exercise/${ex.id}") },
+                        freeSets = e.savedStateHandle.get<String>("sets")?.toIntOrNull(),
+                        freeReps = e.savedStateHandle.get<String>("reps")?.toIntOrNull(),
                     )
                 }
                 composable("session/{id}") { e ->

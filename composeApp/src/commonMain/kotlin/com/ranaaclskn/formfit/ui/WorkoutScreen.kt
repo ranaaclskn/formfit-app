@@ -45,6 +45,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -179,13 +180,21 @@ fun WorkoutScreen(
     onClose: () -> Unit,
     onShowHowTo: () -> Unit,
     plan: PlanContext? = null,
+    /** Hazırlık ekranında seçilen set sayısı (programsız antrenman). */
+    freeSets: Int? = null,
+    /** Hazırlık ekranında seçilen tekrar hedefi (programsız antrenman). */
+    freeReps: Int? = null,
 ) {
-    val target = plan?.targetReps ?: exercise.reps
+    val target = plan?.targetReps ?: freeReps ?: exercise.reps
+    // Programsız antrenmanda kaçıncı sette olunduğu
+    var freeSet by remember { mutableIntStateOf(1) }
+    val freeTotal = if (plan == null) freeSets else null
     val controller = remember(exercise) { WorkoutController(exercise, plan, target) }
     var voiceOn by remember { mutableStateOf(true) }
     controller.coach.enabled = voiceOn
     DisposableEffect(Unit) { onDispose { Speech.stop() } }
     val setLabel = plan?.let { "${it.planName} · Set ${it.setNumber}/${it.totalSets}" }
+        ?: freeTotal?.let { "Set $freeSet/$it" }
     // Aletli hareketlerde ağırlık: programdaki hedef ya da bu harekette son kullanılan kilo
     var weight by remember {
         mutableStateOf(
@@ -262,12 +271,18 @@ fun WorkoutScreen(
             reps = controller.reps,
             durationMs = durationAtEnd,
             saved = saved != null,
-            onRestart = if (plan == null) ({ saved = null; stage = Stage.COUNTDOWN }) else null,
+            onRestart = if (plan == null && freeTotal == null) ({ saved = null; stage = Stage.COUNTDOWN }) else null,
+            // Hazırlık ekranında birden fazla set seçildiyse: dinlenme ve sonraki set
+            nextSet = if (freeTotal != null && freeSet < freeTotal) {
+                Pair("Sonraki set (${freeSet + 1}/$freeTotal)") { saved = null; freeSet++; stage = Stage.COUNTDOWN }
+            } else null,
+            // Programda (ve sırada set varken) setten sonra dinlenme sayacı
+            restSeconds = plan?.let { restSecondsFor(exercise, it.targetReps) }
+                ?: if (freeTotal != null && freeSet < freeTotal) restSecondsFor(exercise, target) else null,
             weightKg = weight,
-            // Programda setten sonra dinlenme sayacı
-            restSeconds = plan?.let { restSecondsFor(exercise, it.targetReps) },
             voiceOn = voiceOn,
             onClose = onClose,
+            closeLabel = if (plan != null) "Programa dön" else "Tamam",
         )
         return
     }
@@ -309,7 +324,7 @@ fun WorkoutScreen(
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(exercise.titleUpper(), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
                     Overline(
-                        if (stage == Stage.ACTIVE) "${setLabel ?: "Süre ${formatDuration(elapsed)}"} · Hedef $target" +
+                        if (stage == Stage.ACTIVE) "Süre ${formatDuration(elapsed)}" +
                             (weight?.let { " · ${formatKg(it)}" } ?: "")
                         else setLabel ?: exercise.cameraAngle.title,
                         color = Color.White.copy(alpha = 0.7f),
@@ -327,7 +342,9 @@ fun WorkoutScreen(
                 RoundIconButton(Icons.Filled.Cameraswitch, "Kamerayı çevir", { frontCamera = !frontCamera })
             }
             if (stage == Stage.ACTIVE) {
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Kaçıncı tekrarda olunduğu her zaman büyük ve açıkça görünür
+                RepProgress(controller.reps.size, target, setLabel, Modifier.padding(top = 14.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Counter("Doğru", controller.correct, FfColors.Good, Modifier.weight(1f))
                     Counter("Yanlış", controller.incorrect, FfColors.Bad, Modifier.weight(1f))
                 }
@@ -345,7 +362,8 @@ fun WorkoutScreen(
                 onWeight = { weight = it },
                 placement = controller.placement,
                 onStart = { stage = Stage.COUNTDOWN },
-                onShowHowTo = onShowHowTo,
+                // Serbest antrenmanda anlatım hazırlık ekranında görüldü; sağ üstteki küçük gösterim yeterli
+                onShowHowTo = if (plan != null) onShowHowTo else null,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
             Stage.COUNTDOWN -> Column(
@@ -363,13 +381,35 @@ fun WorkoutScreen(
                 VoiceStatus(voiceOn)
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton(
-                    if (plan != null) "Seti bitir" else "Antrenmanı bitir",
+                    if (plan != null || freeTotal != null) "Seti bitir" else "Antrenmanı bitir",
                     onClick = { finishSet() },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             Stage.SUMMARY -> Unit
         }
+    }
+}
+
+@Composable
+private fun RepProgress(done: Int, target: Int, setLabel: String?, modifier: Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(FfColors.Accent)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Overline("Tekrar", color = FfColors.OnAccent.copy(alpha = 0.75f))
+            if (setLabel != null) Text(setLabel, style = MaterialTheme.typography.titleSmall, color = FfColors.OnAccent, maxLines = 1)
+        }
+        Text(
+            "$done / $target",
+            style = MaterialTheme.typography.displayLarge,
+            color = FfColors.OnAccent,
+        )
     }
 }
 
@@ -504,12 +544,29 @@ private fun CheckLine(label: String, ok: Boolean) {
 @Composable
 private fun MiniDemo(exercise: Exercise) {
     var large by remember { mutableStateOf(false) }
+    var hidden by remember { mutableStateOf(false) }
+    if (hidden) {
+        // Gizlenince yerinde küçük bir düğme kalır; dokununca gösterim geri gelir
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(50))
+                .clickable { hidden = false }
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("NASIL YAPILIR", style = MaterialTheme.typography.labelSmall, color = Color.White)
+        }
+        return
+    }
     Column(
         Modifier
             .width(if (large) 200.dp else 112.dp)
             .clip(RoundedCornerShape(18.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(18.dp))
-            .clickable { large = !large },
+            .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(18.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ExerciseDemoView(
@@ -517,16 +574,26 @@ private fun MiniDemo(exercise: Exercise) {
             playing = true,
             speed = 1f,
             showCue = large,
-            modifier = Modifier.fillMaxWidth().height(if (large) 240.dp else 132.dp),
+            modifier = Modifier.fillMaxWidth().height(if (large) 240.dp else 132.dp).clickable { large = !large },
         )
-        Text(
-            if (large) "KÜÇÜLT" else "NASIL YAPILIR",
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-            modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f)).padding(vertical = 4.dp),
-            textAlign = TextAlign.Center,
-        )
+        // Alt şerit: büyüt/küçült ve gizle (gösterim ekranı kapatıyorsa tamamen kaldırılabilsin)
+        Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f))) {
+            MiniDemoAction(if (large) "KÜÇÜLT" else "BÜYÜT", Modifier.weight(1f)) { large = !large }
+            Box(Modifier.width(1.dp).height(22.dp).background(Color.White.copy(alpha = 0.2f)))
+            MiniDemoAction("GİZLE", Modifier.weight(1f)) { hidden = true; large = false }
+        }
     }
+}
+
+@Composable
+private fun MiniDemoAction(text: String, modifier: Modifier, onClick: () -> Unit) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        modifier = modifier.clickable(onClick = onClick).padding(vertical = 5.dp),
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -578,7 +645,7 @@ private fun SetupCard(
     onWeight: (Float) -> Unit,
     placement: Placement,
     onStart: () -> Unit,
-    onShowHowTo: () -> Unit,
+    onShowHowTo: (() -> Unit)?,
     modifier: Modifier,
 ) {
     Column(
@@ -645,7 +712,7 @@ private fun SetupCard(
         )
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SecondaryButton("Nasıl yapılır", onShowHowTo, Modifier.weight(1f))
+            if (onShowHowTo != null) SecondaryButton("Nasıl yapılır", onShowHowTo, Modifier.weight(1f))
             PrimaryButton("Başla", onStart, Modifier.weight(1f))
         }
     }
@@ -661,6 +728,9 @@ private fun SummaryView(
     onClose: () -> Unit,
     restSeconds: Int? = null,
     voiceOn: Boolean = true,
+    /** Sıradaki set: düğme yazısı ve başlatma. */
+    nextSet: Pair<String, () -> Unit>? = null,
+    closeLabel: String = "Tamam",
     weightKg: Float? = null,
 ) {
     val correct = reps.count { it.correct }
@@ -714,8 +784,13 @@ private fun SummaryView(
         }
         if (reps.isNotEmpty()) RepList(reps.map { Triple(it.correct, it.durationMs, it.faults) })
         Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (onRestart != null) SecondaryButton("Tekrar başla", onRestart, Modifier.weight(1f))
-            PrimaryButton(if (onRestart == null) "Programa dön" else "Tamam", onClose, Modifier.weight(1f))
+            if (nextSet != null) {
+                SecondaryButton("Bitir", onClose, Modifier.weight(1f))
+                PrimaryButton(nextSet.first, nextSet.second, Modifier.weight(1.4f))
+            } else {
+                if (onRestart != null) SecondaryButton("Tekrar başla", onRestart, Modifier.weight(1f))
+                PrimaryButton(closeLabel, onClose, Modifier.weight(1f))
+            }
         }
     }
 }
