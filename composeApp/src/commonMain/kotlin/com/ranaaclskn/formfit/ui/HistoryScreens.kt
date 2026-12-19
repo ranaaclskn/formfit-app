@@ -49,6 +49,7 @@ import com.ranaaclskn.formfit.data.HistoryRepository
 import com.ranaaclskn.formfit.data.WorkoutSession
 import com.ranaaclskn.formfit.data.decodeSet
 import com.ranaaclskn.formfit.data.formatDateTime
+import com.ranaaclskn.formfit.data.formatKg
 import com.ranaaclskn.formfit.data.FaultEntry
 import com.ranaaclskn.formfit.data.faultLog
 
@@ -232,6 +233,22 @@ private fun ProgressSection(sessions: List<WorkoutSession>) {
             Spacer(Modifier.height(16.dp))
             AccuracyChart(progress.points)
         }
+        if (progress.hasWeights) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(FfColors.Card)
+                    .border(1.dp, FfColors.Border, RoundedCornerShape(22.dp))
+                    .padding(18.dp),
+            ) {
+                Text("AĞIRLIK", style = MaterialTheme.typography.titleLarge, color = FfColors.Text)
+                Overline("En yüksek: ${progress.maxWeight?.let { formatKg(it) } ?: "–"}")
+                Spacer(Modifier.height(16.dp))
+                WeightChart(progress.points)
+            }
+        }
         progress.trend()?.let {
             Text(
                 it,
@@ -308,6 +325,35 @@ private fun BackupCard() {
     }
 }
 
+/** Antrenman başına kullanılan ağırlık; en yüksek değere göre ölçeklenir. */
+@Composable
+private fun WeightChart(points: List<ProgressPoint>) {
+    val max = points.mapNotNull { it.weightKg }.maxOrNull()?.takeIf { it > 0f } ?: return
+    Row(Modifier.fillMaxWidth().height(160.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        points.forEachIndexed { i, p ->
+            val latest = i == points.lastIndex
+            Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    p.weightKg?.let { formatKg(it).removeSuffix(" kg") } ?: "–",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (latest) FfColors.Text else FfColors.TextMuted,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(4.dp))
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.7f)
+                            .fillMaxHeight(((p.weightKg ?: 0f) / max).coerceAtLeast(0.02f))
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                            .background(if (latest) FfColors.Accent else FfColors.TextMuted.copy(alpha = 0.5f)),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SessionRow(s: WorkoutSession, onClick: () -> Unit) {
     // "3 Kas 2026, 18:42" → gün, ay, saat
@@ -342,7 +388,8 @@ private fun SessionRow(s: WorkoutSession, onClick: () -> Unit) {
             Text(upperExerciseName(s.exerciseId, s.exerciseName).substringBefore(" ("), style = MaterialTheme.typography.titleLarge, color = FfColors.Text)
             Spacer(Modifier.height(2.dp))
             Text(
-                "${s.correctCount} doğru · ${s.incorrectCount} yanlış · ${formatDuration(s.durationMs)}",
+                "${s.correctCount} doğru · ${s.incorrectCount} yanlış · ${formatDuration(s.durationMs)}" +
+                    (s.weightKg?.let { " · ${formatKg(it)}" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = FfColors.TextMuted,
             )
@@ -398,7 +445,11 @@ fun SessionDetailScreen(sessionId: String, onBack: () -> Unit) {
             Text("Bu kayıt bulunamadı.", color = FfColors.TextMuted, modifier = Modifier.padding(20.dp))
             return@Column
         }
-        ScreenHeader(formatDateTime(s.startedAt), upperExerciseName(s.exerciseId, s.exerciseName))
+        ScreenHeader(
+            formatDateTime(s.startedAt),
+            upperExerciseName(s.exerciseId, s.exerciseName),
+            s.weightKg?.let { "${formatKg(it)} × ${s.reps.size} tekrar · Hacim ${formatKg(it * s.reps.size)}" },
+        )
         StatsRow(
             listOf(
                 "Doğru" to "${s.correctCount}",

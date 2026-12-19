@@ -1,6 +1,13 @@
 package com.ranaaclskn.formfit.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.heightIn
+import com.ranaaclskn.formfit.model.Gear
+import com.ranaaclskn.formfit.data.usesWeight
+import com.ranaaclskn.formfit.data.lastWeightFor
+import com.ranaaclskn.formfit.data.formatKg
+import com.ranaaclskn.formfit.data.defaultWeight
+import com.ranaaclskn.formfit.data.WEIGHT_STEP
 import com.ranaaclskn.formfit.analysis.checkPlacement
 import com.ranaaclskn.formfit.analysis.Placement
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -89,6 +96,7 @@ data class PlanContext(
     val setNumber: Int,
     val totalSets: Int,
     val targetReps: Int,
+    val weightKg: Float? = null,
 )
 
 /** Kameradan gelen kareleri sayaca verir ve ekranda gösterilecek durumu tutar. */
@@ -145,7 +153,7 @@ private class WorkoutController(val exercise: Exercise, val plan: PlanContext?, 
     }
 
     /** Antrenmanı geçmişe kaydeder; hiç tekrar yoksa kaydetmez. */
-    fun save(): WorkoutSession? {
+    fun save(weightKg: Float?): WorkoutSession? {
         if (reps.isEmpty()) return null
         val session = WorkoutSession(
             id = "${startedAt}-${exercise.id}",
@@ -158,6 +166,7 @@ private class WorkoutController(val exercise: Exercise, val plan: PlanContext?, 
             planName = plan?.planName,
             planRunId = plan?.runId,
             setNumber = plan?.let { encodeSetNumber(it.itemIndex, it.setNumber) },
+            weightKg = weightKg,
         )
         HistoryRepository.add(session)
         return session
@@ -186,6 +195,13 @@ fun WorkoutScreen(
     DisposableEffect(Unit) { onDispose { Speech.stop() } }
     val setLabel = plan?.let { "${it.planName} · Set ${it.setNumber}/${it.totalSets}" }
         ?: freeTotal?.let { "Set $freeSet/$it" }
+    // Aletli hareketlerde ağırlık: programdaki hedef ya da bu harekette son kullanılan kilo
+    var weight by remember {
+        mutableStateOf(
+            if (!exercise.usesWeight) null
+            else plan?.weightKg ?: lastWeightFor(HistoryRepository.sessions.value, exercise.id) ?: defaultWeight(exercise)
+        )
+    }
     var stage by remember { mutableStateOf(Stage.SETUP) }
     var frontCamera by remember { mutableStateOf(true) }
     var countdown by remember { mutableIntStateOf(5) }
@@ -200,7 +216,7 @@ fun WorkoutScreen(
 
     fun finishSet() {
         durationAtEnd = controller.elapsedMs()
-        saved = controller.save()
+        saved = controller.save(weight)
         if (voiceOn) {
             val wrong = controller.incorrect
             Speech.speak(
@@ -263,6 +279,7 @@ fun WorkoutScreen(
             // Programda (ve sırada set varken) setten sonra dinlenme sayacı
             restSeconds = plan?.let { restSecondsFor(exercise, it.targetReps) }
                 ?: if (freeTotal != null && freeSet < freeTotal) restSecondsFor(exercise, target) else null,
+            weightKg = weight,
             voiceOn = voiceOn,
             onClose = onClose,
             closeLabel = if (plan != null) "Programa dön" else "Tamam",
@@ -307,7 +324,8 @@ fun WorkoutScreen(
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(exercise.titleUpper(), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
                     Overline(
-                        if (stage == Stage.ACTIVE) "Süre ${formatDuration(elapsed)}"
+                        if (stage == Stage.ACTIVE) "Süre ${formatDuration(elapsed)}" +
+                            (weight?.let { " · ${formatKg(it)}" } ?: "")
                         else setLabel ?: exercise.cameraAngle.title,
                         color = Color.White.copy(alpha = 0.7f),
                     )
@@ -340,6 +358,8 @@ fun WorkoutScreen(
         when (stage) {
             Stage.SETUP -> SetupCard(
                 exercise,
+                weight = weight,
+                onWeight = { weight = it },
                 placement = controller.placement,
                 onStart = { stage = Stage.COUNTDOWN },
                 // Serbest antrenmanda anlatım hazırlık ekranında görüldü; sağ üstteki küçük gösterim yeterli
@@ -481,6 +501,34 @@ private fun RestTimer(initial: Int, voiceOn: Boolean) {
     }
 }
 
+/** Kilo seçici: ±2,5 kg adımlarla. */
+@Composable
+private fun WeightPicker(weight: Float, perDumbbell: Boolean, onChange: (Float) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(FfColors.SurfaceHigh)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepButton("−") { onChange((weight - WEIGHT_STEP).coerceAtLeast(0f)) }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(formatKg(weight).uppercase(), style = MaterialTheme.typography.headlineLarge, color = FfColors.Text)
+            Overline(if (perDumbbell) "Ağırlık · dambıl başına" else "Ağırlık")
+        }
+        StepButton("+") { onChange(weight + WEIGHT_STEP) }
+    }
+}
+
+@Composable
+private fun StepButton(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(CircleShape).background(FfColors.Card).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.headlineMedium, color = FfColors.Text) }
+}
+
 @Composable
 private fun CheckLine(label: String, ok: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -593,6 +641,8 @@ private fun FeedbackBanner(feedback: LiveFeedback) {
 @Composable
 private fun SetupCard(
     exercise: Exercise,
+    weight: Float?,
+    onWeight: (Float) -> Unit,
     placement: Placement,
     onStart: () -> Unit,
     onShowHowTo: (() -> Unit)?,
@@ -612,6 +662,7 @@ private fun SetupCard(
         Overline("Hazırlık · ${exercise.cameraAngle.title}")
         Text("KAMERAYI YERLEŞTİR", style = MaterialTheme.typography.headlineLarge, color = FfColors.Text)
         Text(exercise.setup, style = MaterialTheme.typography.bodyMedium, color = FfColors.TextSecondary)
+        if (weight != null) WeightPicker(weight, exercise.gear == Gear.DUMBBELL, onWeight)
         // Canlı yerleşim kontrolü
         Column(
             Modifier
@@ -622,8 +673,37 @@ private fun SetupCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CheckLine("Tüm vücut kadrajda", placement.bodyVisible)
+            CheckLine("Mesafe uygun", placement.distanceOk == true)
             CheckLine(exercise.cameraAngle.title.replace(" çek", "") + " açı", placement.angleOk == true)
             Text(placement.message, style = MaterialTheme.typography.bodySmall, color = if (placement.ok) FfColors.Good else FfColors.Warn)
+        }
+        // Salonda telefonu nereye koyacağını bilmeyenler için rehber
+        var showGuide by remember { mutableStateOf(false) }
+        Text(
+            "Telefonu nereye koyacağım? Rehberi aç →",
+            style = MaterialTheme.typography.labelLarge,
+            color = FfColors.Text,
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { showGuide = true }.padding(vertical = 4.dp),
+        )
+        if (showGuide) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = { showGuide = false }) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 640.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(FfColors.Surface)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 18.dp),
+                ) {
+                    Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("YERLEŞİM REHBERİ", style = MaterialTheme.typography.headlineMedium, color = FfColors.Text, modifier = Modifier.weight(1f))
+                        RoundIconButton(Icons.Filled.Close, "Kapat", { showGuide = false })
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    PlacementGuide()
+                }
+            }
         }
         Text(
             "Başla'ya bastıktan sonra 5 saniyen var. İskelet çizgileri tüm vücudunda görünüyorsa hazırsın.",
@@ -651,6 +731,7 @@ private fun SummaryView(
     /** Sıradaki set: düğme yazısı ve başlatma. */
     nextSet: Pair<String, () -> Unit>? = null,
     closeLabel: String = "Tamam",
+    weightKg: Float? = null,
 ) {
     val correct = reps.count { it.correct }
     val accuracy = if (reps.isEmpty()) 0 else correct * 100 / reps.size
@@ -673,6 +754,14 @@ private fun SummaryView(
                 "Süre" to formatDuration(durationMs),
             ),
         )
+        if (weightKg != null && reps.isNotEmpty()) {
+            Text(
+                "${formatKg(weightKg)} × ${reps.size} tekrar · Hacim ${formatKg(weightKg * reps.size)}",
+                style = MaterialTheme.typography.titleMedium,
+                color = FfColors.Text,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp),
+            )
+        }
         Text(
             if (saved) "Geçmişe kaydedildi." else "Hiç tekrar sayılmadığı için kaydedilmedi.",
             style = MaterialTheme.typography.bodySmall,

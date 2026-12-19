@@ -33,6 +33,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ranaaclskn.formfit.data.HistoryRepository
 import com.ranaaclskn.formfit.data.PlanRepository
+import com.ranaaclskn.formfit.data.SettingsRepository
 import com.ranaaclskn.formfit.data.newId
 import com.ranaaclskn.formfit.data.runProgress
 import com.ranaaclskn.formfit.model.exerciseById
@@ -51,6 +52,13 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
         PlanRepository.load()
     }
     FormFitTheme {
+        // İlk açılışta kısa tanıtım ve kurulum
+        remember { SettingsRepository.load() }
+        val settings by SettingsRepository.settings.collectAsState()
+        if (!settings.onboardingDone) {
+            OnboardingScreen(onDone = {})
+            return@FormFitTheme
+        }
         val nav = rememberNavController()
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
@@ -66,6 +74,8 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                     WorkoutHomeScreen(
                         // Önce hazırlık ekranı; kamera ancak "Antrenmana başla" ile açılır
                         onStart = { nav.navigate("prep/$it") },
+                        onSettings = { nav.navigate("settings") },
+                        onBadges = { nav.navigate("badges") },
                         onAbout = { nav.navigate("about") },
                     )
                 }
@@ -133,7 +143,7 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         val item = plan.items.getOrNull(index) ?: return@remember null
                         val ex = exerciseById(item.exerciseId) ?: return@remember null
                         val done = runProgress(plan, runId, HistoryRepository.sessions.value).items.getOrNull(index)?.doneSets ?: 0
-                        PlanContext(plan.id, plan.name, runId, index, done + 1, item.sets, item.reps) to ex
+                        PlanContext(plan.id, plan.name, runId, index, done + 1, item.sets, item.reps, item.weightKg) to ex
                     }
                     if (started == null) {
                         // Program/hareket artık yoksa boş ekranda kalma, geri dön
@@ -148,6 +158,8 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         plan = context,
                     )
                 }
+                composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+                composable("badges") { BadgesScreen(onBack = { nav.popBackStack() }) }
                 composable(Tab.LIBRARY.route) {
                     LibraryScreen(onOpen = { nav.navigate("exercise/$it") })
                 }

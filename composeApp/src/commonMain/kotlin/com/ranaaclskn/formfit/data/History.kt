@@ -29,6 +29,8 @@ data class WorkoutSession(
     val planRunId: String? = null,
     /** 1'den başlayan set numarası. */
     val setNumber: Int? = null,
+    /** Kullanılan ağırlık (kg); dambılda tek dambılın ağırlığı. */
+    val weightKg: Float? = null,
 ) {
     val correctCount: Int get() = reps.count { it.correct }
     val incorrectCount: Int get() = reps.size - correctCount

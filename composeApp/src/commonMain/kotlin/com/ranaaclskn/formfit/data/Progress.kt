@@ -1,13 +1,15 @@
 package com.ranaaclskn.formfit.data
 
 /** Bir antrenmanın grafikteki noktası. */
-data class ProgressPoint(val date: Long, val accuracy: Int, val reps: Int)
+data class ProgressPoint(val date: Long, val accuracy: Int, val reps: Int, val weightKg: Float? = null)
 
 data class ExerciseProgress(val exerciseId: String, val exerciseName: String, val points: List<ProgressPoint>) {
     val first: Int? get() = points.firstOrNull()?.accuracy
     val last: Int? get() = points.lastOrNull()?.accuracy
     val best: Int? get() = points.maxOfOrNull { it.accuracy }
     val totalReps: Int get() = points.sumOf { it.reps }
+    val maxWeight: Float? get() = points.mapNotNull { it.weightKg }.maxOrNull()
+    val hasWeights: Boolean get() = points.any { it.weightKg != null }
 
     /** "%62'den %85'e çıktı" gibi kısa yorum; tek antrenman varsa null. */
     fun trend(): String? {
@@ -35,6 +37,6 @@ fun exerciseProgress(sessions: List<WorkoutSession>, exerciseId: String, maxPoin
     return ExerciseProgress(
         exerciseId = exerciseId,
         exerciseName = mine.firstOrNull()?.exerciseName ?: exerciseId,
-        points = mine.takeLast(maxPoints).map { ProgressPoint(it.startedAt, it.accuracy, it.reps.size) },
+        points = mine.takeLast(maxPoints).map { ProgressPoint(it.startedAt, it.accuracy, it.reps.size, it.weightKg) },
     )
 }
