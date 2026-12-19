@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +65,12 @@ private fun Exercise.number(): String = (EXERCISES.indexOf(this) + 1).toString()
 
 /** Antrenman sekmesi: hareketler iki sütunlu kartlar halinde. */
 @Composable
-fun WorkoutHomeScreen(onStart: (String) -> Unit, onSettings: () -> Unit, onBadges: () -> Unit) {
+fun WorkoutHomeScreen(
+    onStart: (String) -> Unit,
+    onSettings: () -> Unit = {},
+    onBadges: () -> Unit = {},
+    onAbout: () -> Unit = {},
+) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val list = EXERCISES.filter {
@@ -93,6 +99,9 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit, onSettings: () -> Unit, onBadge
                 val userName by SettingsRepository.settings.collectAsState()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Overline(if (userName.name.isNotBlank()) "Merhaba, ${userName.name}" else "FORMFIT · Antrenman", Modifier.weight(1f))
+                    // Hakkında: sağlık uyarısı, gizlilik politikası, sürüm
+                    RoundIconButton(Icons.Outlined.Info, "Hakkında", onAbout, Modifier.size(36.dp))
+                    Spacer(Modifier.width(8.dp))
                     RoundIconButton(Icons.Filled.Settings, "Ayarlar", onSettings)
                 }
                 Spacer(Modifier.height(6.dp))
@@ -204,7 +213,7 @@ private fun ExerciseTile(ex: Exercise, onClick: () -> Unit) {
             .clickable(onClick = onClick),
     ) {
         ExerciseDemoView(
-            ex.demo,
+            ex,
             playing = false,
             speed = 1f,
             showCue = false,
@@ -310,7 +319,7 @@ private fun LibraryRow(ex: Exercise, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(12.dp))
             ExerciseDemoView(
-                ex.demo,
+                ex,
                 playing = false,
                 speed = 1f,
                 showCue = false,

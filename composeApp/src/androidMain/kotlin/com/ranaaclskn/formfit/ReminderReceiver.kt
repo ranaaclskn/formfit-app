@@ -61,7 +61,7 @@ object Reminders {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Antrenman zamanı 💪")
             .setContentText("Bugünkü antrenmanını yap, serini sürdür.")
             .setContentIntent(open)

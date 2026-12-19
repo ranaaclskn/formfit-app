@@ -19,6 +19,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
@@ -63,6 +67,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ranaaclskn.formfit.analysis.FeedbackKind
@@ -167,6 +172,7 @@ private class WorkoutController(val exercise: Exercise, val plan: PlanContext?, 
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun WorkoutScreen(
     exercise: Exercise,
@@ -193,11 +199,53 @@ fun WorkoutScreen(
     var elapsed by remember { mutableLongStateOf(0L) }
     var saved by remember { mutableStateOf<WorkoutSession?>(null) }
     var durationAtEnd by remember { mutableLongStateOf(0L) }
+    var confirmExit by remember { mutableStateOf(false) }
+
+    // Antrenman ve dinlenme boyunca ekran kararmasın
+    KeepScreenOn()
+
+    fun finishSet() {
+        durationAtEnd = controller.elapsedMs()
+        saved = controller.save(weight)
+        if (voiceOn) {
+            val wrong = controller.incorrect
+            Speech.speak(
+                "Set bitti. ${controller.correct} doğru, $wrong yanlış." +
+                    if (wrong > 0) " Hatalarını ekranda görebilirsin." else " Harika, hatasız!"
+            )
+        }
+        stage = Stage.SUMMARY
+    }
+
+    // Sayılmış tekrarlar varken yanlışlıkla çıkılırsa set kaybolmasın: önce sor
+    val askBeforeExit = stage == Stage.ACTIVE && controller.reps.isNotEmpty()
+    val requestClose = { if (askBeforeExit) confirmExit = true else onClose() }
+    BackHandler(enabled = askBeforeExit) { confirmExit = true }
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("Set yarıda kalsın mı?") },
+            text = { Text("${controller.reps.size} tekrar sayıldı. Seti bitirirsen geçmişe kaydedilir; kaydetmeden çıkarsan bu tekrarlar silinir.") },
+            // Üç seçenek alt alta: dar ekranlarda da sığsın
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { confirmExit = false; finishSet() }) { Text("Seti bitir ve kaydet") }
+                    TextButton(onClick = { confirmExit = false; onClose() }) { Text("Kaydetmeden çık", color = FfColors.Bad) }
+                    TextButton(onClick = { confirmExit = false }) { Text("Devam et") }
+                }
+            },
+        )
+    }
 
     LaunchedEffect(stage) {
         when (stage) {
             Stage.COUNTDOWN -> {
-                for (i in 5 downTo 1) { countdown = i; delay(1000) }
+                for (i in 5 downTo 1) {
+                    countdown = i
+                    // Son üç saniye sesli sayılır: telefona bakmadan pozisyon alınabilsin
+                    if (voiceOn && i <= 3) Speech.speak("$i")
+                    delay(1000)
+                }
                 controller.start()
                 if (voiceOn) Speech.speak("Başla")
                 stage = Stage.ACTIVE
@@ -256,7 +304,7 @@ fun WorkoutScreen(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RoundIconButton(Icons.Filled.Close, "Kapat", onClose)
+                RoundIconButton(Icons.Filled.Close, "Kapat", requestClose)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(exercise.titleUpper(), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
                     Overline(
@@ -315,18 +363,7 @@ fun WorkoutScreen(
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton(
                     if (plan != null) "Seti bitir" else "Antrenmanı bitir",
-                    onClick = {
-                        durationAtEnd = controller.elapsedMs()
-                        saved = controller.save(weight)
-                        if (voiceOn) {
-                            val wrong = controller.incorrect
-                            Speech.speak(
-                                "Set bitti. ${controller.correct} doğru, $wrong yanlış." +
-                                    if (wrong > 0) " Hatalarını ekranda görebilirsin." else " Harika, hatasız!"
-                            )
-                        }
-                        stage = Stage.SUMMARY
-                    },
+                    onClick = { finishSet() },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -405,8 +442,8 @@ private fun RestTimer(initial: Int, voiceOn: Boolean) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .border(1.dp, FfColors.OnAccent.copy(alpha = 0.3f), RoundedCornerShape(50))
-                        .clickable { left += 30; total += 30 }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .clickable(role = Role.Button) { left += 30; total += 30 }
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
                 )
                 Text(
                     "ATLA",
@@ -415,8 +452,8 @@ private fun RestTimer(initial: Int, voiceOn: Boolean) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .border(1.dp, FfColors.OnAccent.copy(alpha = 0.3f), RoundedCornerShape(50))
-                        .clickable { left = 0; running = false }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .clickable(role = Role.Button) { left = 0; running = false }
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
                 )
             }
         }
@@ -475,7 +512,7 @@ private fun MiniDemo(exercise: Exercise) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ExerciseDemoView(
-            exercise.demo,
+            exercise,
             playing = true,
             speed = 1f,
             showCue = large,
@@ -711,7 +748,7 @@ fun RepList(reps: List<Triple<Boolean, Long, List<String>>>) {
                         color = FfColors.Text,
                     )
                     Text(
-                        if (faults.isEmpty()) "${(ms / 100) / 10.0} sn" else faults.joinToString(" · "),
+                        if (faults.isEmpty()) "${formatSeconds(ms)} sn" else faults.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = FfColors.TextMuted,
                     )
@@ -725,4 +762,10 @@ fun RepList(reps: List<Triple<Boolean, Long, List<String>>>) {
             }
         }
     }
+}
+
+/** Milisaniyeyi Türkçe ondalıkla saniyeye çevirir: 1234 → "1,2". */
+internal fun formatSeconds(ms: Long): String {
+    val tenths = (ms.coerceAtLeast(0) + 50) / 100
+    return "${tenths / 10},${tenths % 10}"
 }
