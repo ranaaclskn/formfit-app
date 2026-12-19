@@ -133,7 +133,7 @@ private fun WelcomeStep() {
             modifier = Modifier.fillMaxWidth().height(260.dp),
         )
         Spacer(Modifier.height(24.dp))
-        Overline("FormFit'e hoş geldin")
+        Overline("FORMFIT'e hoş geldin")
         Spacer(Modifier.height(6.dp))
         Text("FORMUNU\nKAMERA İZLESİN", style = MaterialTheme.typography.displayLarge, color = FfColors.Text)
         Spacer(Modifier.height(18.dp))

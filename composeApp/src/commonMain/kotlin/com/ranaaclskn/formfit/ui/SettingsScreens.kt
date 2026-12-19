@@ -136,7 +136,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
             RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Geri", onBack)
         }
-        ScreenHeader("FormFit", "Ayarlar")
+        ScreenHeader("FORMFIT", "Ayarlar")
 
         Overline("Profil", Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp), color = FfColors.Text)
         OutlinedTextField(
