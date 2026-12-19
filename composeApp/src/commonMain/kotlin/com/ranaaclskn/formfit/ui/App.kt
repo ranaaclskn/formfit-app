@@ -46,7 +46,7 @@ private enum class Tab(val route: String, val title: String, val icon: ImageVect
 }
 
 @Composable
-fun App() {
+fun App(startRoute: String = Tab.WORKOUT.route) {
     LaunchedEffect(Unit) {
         HistoryRepository.load()
         PlanRepository.load()
@@ -69,7 +69,7 @@ fun App() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = { if (showBar) BottomBar(nav, route) },
         ) { padding ->
-            NavHost(nav, startDestination = Tab.WORKOUT.route, modifier = Modifier.padding(padding)) {
+            NavHost(nav, startDestination = startRoute, modifier = Modifier.padding(padding)) {
                 composable(Tab.WORKOUT.route) {
                     WorkoutHomeScreen(
                         onStart = { nav.navigate("session-live/$it") },
