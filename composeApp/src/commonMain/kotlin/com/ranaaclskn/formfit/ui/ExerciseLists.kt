@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ranaaclskn.formfit.data.HistoryRepository
+import com.ranaaclskn.formfit.data.SettingsRepository
 import com.ranaaclskn.formfit.data.nowMillis
 import com.ranaaclskn.formfit.model.Category
 import com.ranaaclskn.formfit.model.EXERCISES
@@ -85,7 +86,8 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit) {
     ) {
         item(span = { GridItemSpan(2) }) {
             Column(Modifier.padding(top = 20.dp, bottom = 4.dp)) {
-                Overline("FORMFIT · Antrenman")
+                val userName by SettingsRepository.settings.collectAsState()
+                Overline(if (userName.name.isNotBlank()) "Merhaba, ${userName.name}" else "FORMFIT · Antrenman")
                 Spacer(Modifier.height(6.dp))
                 Text("BUGÜN NE\nÇALIŞIYORUZ?", style = MaterialTheme.typography.displayLarge, color = FfColors.Text)
                 Spacer(Modifier.height(10.dp))

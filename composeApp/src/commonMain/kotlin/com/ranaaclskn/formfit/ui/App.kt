@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ranaaclskn.formfit.data.HistoryRepository
 import com.ranaaclskn.formfit.data.PlanRepository
+import com.ranaaclskn.formfit.data.SettingsRepository
 import com.ranaaclskn.formfit.data.newId
 import com.ranaaclskn.formfit.data.runProgress
 import com.ranaaclskn.formfit.model.exerciseById
@@ -50,6 +52,13 @@ fun App() {
         PlanRepository.load()
     }
     FormFitTheme {
+        // İlk açılışta kısa tanıtım ve kurulum
+        remember { SettingsRepository.load() }
+        val settings by SettingsRepository.settings.collectAsState()
+        if (!settings.onboardingDone) {
+            OnboardingScreen(onDone = {})
+            return@FormFitTheme
+        }
         val nav = rememberNavController()
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
