@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +61,14 @@ private fun Exercise.number(): String = (EXERCISES.indexOf(this) + 1).toString()
 
 /** Antrenman sekmesi: hareketler iki sütunlu kartlar halinde. */
 @Composable
-fun WorkoutHomeScreen(onStart: (String) -> Unit, onAbout: () -> Unit = {}) {
+fun WorkoutHomeScreen(
+    onStart: (String) -> Unit,
+    onAbout: () -> Unit = {},
+    /** Ücretsiz kullanıcının bugün denediği hareket sayısı; Pro ya da hesapsızsa null. */
+    freeUsedToday: Int? = null,
+    onUpgrade: () -> Unit = {},
+    onAccount: (() -> Unit)? = null,
+) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val list = EXERCISES.filter {
@@ -90,6 +98,10 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit, onAbout: () -> Unit = {}) {
                     Overline("FORMFIT · Antrenman", Modifier.weight(1f))
                     // Hakkında: sağlık uyarısı, gizlilik politikası, sürüm
                     RoundIconButton(Icons.Outlined.Info, "Hakkında", onAbout, Modifier.size(36.dp))
+                    if (onAccount != null) {
+                        Spacer(Modifier.width(8.dp))
+                        RoundIconButton(Icons.Outlined.Person, "Hesabım", onAccount, Modifier.size(36.dp))
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("BUGÜN NE\nÇALIŞIYORUZ?", style = MaterialTheme.typography.displayLarge, color = FfColors.Text)
@@ -107,6 +119,9 @@ fun WorkoutHomeScreen(onStart: (String) -> Unit, onAbout: () -> Unit = {}) {
                 reps = weekReps,
                 accuracy = if (weekReps == 0) null else weekCorrect * 100 / weekReps,
             )
+        }
+        if (freeUsedToday != null) {
+            item(span = { GridItemSpan(2) }) { FreeQuotaStrip(freeUsedToday, onUpgrade) }
         }
         // Arama çubuğu filtrelerin hemen üstünde: önce ara, sonra kategoriyle daralt
         item(span = { GridItemSpan(2) }) {

@@ -8,6 +8,8 @@ import java.util.Locale
 
 internal object AndroidContext {
     lateinit var app: Context
+    /** Google ile giriş ve satın alma pencereleri için açık ekran. */
+    var activity: java.lang.ref.WeakReference<android.app.Activity>? = null
 }
 
 actual fun readAppFile(name: String): String? =
