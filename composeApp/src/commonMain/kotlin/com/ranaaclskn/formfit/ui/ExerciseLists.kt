@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +71,10 @@ fun WorkoutHomeScreen(
     onSettings: () -> Unit = {},
     onBadges: () -> Unit = {},
     onAbout: () -> Unit = {},
+    /** Ücretsiz kullanıcının bugün denediği hareket sayısı; Pro ya da hesapsızsa null. */
+    freeUsedToday: Int? = null,
+    onUpgrade: () -> Unit = {},
+    onAccount: (() -> Unit)? = null,
 ) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -103,6 +108,10 @@ fun WorkoutHomeScreen(
                     RoundIconButton(Icons.Outlined.Info, "Hakkında", onAbout, Modifier.size(36.dp))
                     Spacer(Modifier.width(8.dp))
                     RoundIconButton(Icons.Filled.Settings, "Ayarlar", onSettings)
+                    if (onAccount != null) {
+                        Spacer(Modifier.width(8.dp))
+                        RoundIconButton(Icons.Outlined.Person, "Hesabım", onAccount, Modifier.size(36.dp))
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("BUGÜN NE\nÇALIŞIYORUZ?", style = MaterialTheme.typography.displayLarge, color = FfColors.Text)
@@ -143,6 +152,9 @@ fun WorkoutHomeScreen(
                     BadgeMedal(b, 34)
                 }
             }
+        }
+        if (freeUsedToday != null) {
+            item(span = { GridItemSpan(2) }) { FreeQuotaStrip(freeUsedToday, onUpgrade) }
         }
         // Arama çubuğu filtrelerin hemen üstünde: önce ara, sonra kategoriyle daralt
         item(span = { GridItemSpan(2) }) {

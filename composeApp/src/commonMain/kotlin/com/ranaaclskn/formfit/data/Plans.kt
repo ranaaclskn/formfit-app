@@ -154,6 +154,9 @@ object PlanRepository {
     val plans: StateFlow<List<WorkoutPlan>> = _plans.asStateFlow()
     private var loaded = false
 
+    /** Hesap eşitlemesi için: programlar her kaydedildiğinde çağrılır. */
+    var onChanged: (() -> Unit)? = null
+
     /** Öneri kaydedildiğinde Programlar sayfasında gösterilecek bilgi. */
     private val _lastSavedMessage = MutableStateFlow<String?>(null)
     val lastSavedMessage: StateFlow<String?> = _lastSavedMessage.asStateFlow()
@@ -216,7 +219,7 @@ object PlanRepository {
             if (text != null) preserveUnreadableFile(FILE, text)
             // İlk açılış: hazır programlarla başla
             _plans.value = PLAN_TEMPLATES
-            save()
+            save(notify = false)
         } else {
             _plans.value = file.plans.map { p -> p.copy(items = p.items.filter { exerciseById(it.exerciseId) != null }) }
             _programOrder.value = file.programOrder
@@ -226,12 +229,15 @@ object PlanRepository {
     fun find(id: String): WorkoutPlan? = _plans.value.firstOrNull { it.id == id }
 
     /** Yedekten geri yüklenen programlar ve öncelik sırası. */
-    fun restore(plans: List<WorkoutPlan>, order: List<String>) {
+    fun restore(plans: List<WorkoutPlan>, order: List<String>, notify: Boolean = true) {
         loaded = true
         _plans.value = plans
         _programOrder.value = order
-        save()
+        save(notify)
     }
+
+    /** Programları hazır programlara döndürür (hesaptan çıkışta). */
+    fun resetToTemplates() = restore(PLAN_TEMPLATES, emptyList(), notify = false)
 
     fun upsert(plan: WorkoutPlan) {
         load()
@@ -259,9 +265,10 @@ object PlanRepository {
         save()
     }
 
-    private fun save() {
+    private fun save(notify: Boolean = true) {
         runCatching {
             writeAppFile(FILE, json.encodeToString(PlansFile(plans = _plans.value, programOrder = _programOrder.value)))
         }
+        if (notify) onChanged?.invoke()
     }
 }

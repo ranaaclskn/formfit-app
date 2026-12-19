@@ -8,12 +8,15 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
 
-    <!-- Gizlilik: uygulama internete hiç çıkmaz. MediaPipe kütüphanesi Google'a kullanım
-         istatistiği (kaç kare işlendi, gecikme) göndermek için internet izni ve "cct" gönderim
-         arka ucunu ekliyor; ikisini de kaldırıyoruz. Biriken kayıtlar gönderilmeden silinir.
-         Böylece Play "Veri güvenliği" formunda "veri toplanmıyor" cevabı doğru olur.
+    <!-- İnternet yalnızca hesap (giriş, bulut kaydı) ve Pro abonelik için kullanılır.
+         Kamera görüntüsü telefondan çıkmaz. MediaPipe kütüphanesinin Google'a kullanım
+         istatistiği gönderen "cct" arka ucu aşağıda kaldırılıyor; biriken kayıtlar gönderilmeden silinir.
          (ACCESS_NETWORK_STATE kalmalı: kütüphane onsuz bağlantı kontrolünde çöker.) -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Kütüphanelerin eklediği ama kullanmadığımız izinler: parmak izi (geçiş anahtarları) ve bildirim -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" tools:node="remove" />
 
     <!-- Sesli geri bildirim için cihazın metin okuma (TTS) motoru bulunabilsin (Android 11+) -->
     <queries>

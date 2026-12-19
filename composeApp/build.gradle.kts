@@ -7,7 +7,13 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.google.services) apply false
 }
+
+// Firebase (hesap ve bulut kaydı) yalnızca google-services.json varsa açılır.
+// Dosya yoksa uygulama 1.0 gibi hesapsız çalışır; derleme yine başarılı olur.
+val firebaseVar = file("google-services.json").exists()
+if (firebaseVar) apply(plugin = "com.google.gms.google-services")
 
 kotlin {
     androidTarget {
@@ -40,6 +46,7 @@ kotlin {
             implementation(libs.compose.ui.backhandler)
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
@@ -48,6 +55,18 @@ kotlin {
             implementation(libs.camerax.lifecycle)
             implementation(libs.camerax.view)
             implementation(libs.mediapipe.tasks.vision)
+            // Hesap: Firebase giriş, bulut kaydı ve sunucu fonksiyonları
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.auth)
+            implementation(libs.firebase.firestore)
+            implementation(libs.firebase.functions)
+            implementation(libs.kotlinx.coroutines.play.services)
+            // "Google ile devam et"
+            implementation(libs.androidx.credentials)
+            implementation(libs.androidx.credentials.play)
+            implementation(libs.googleid)
+            // Pro abonelik (Google Play Billing üzerinden)
+            implementation(libs.revenuecat)
         }
         val desktopMain by getting {
             dependencies {
@@ -87,8 +106,12 @@ android {
         minSdk = 26
         targetSdk = 36
         // Play'e her yüklemede versionCode bir artmalı. CI'da -PversionCode=... ile verilebilir.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = "1.0.0"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 2
+        versionName = "1.1.0"
+        // RevenueCat'in herkese açık Android anahtarı (goog_...). Gizli değildir ama depoda tutulmaz:
+        // gradle.properties / -PrevenuecatKey=... ya da REVENUECAT_ANDROID_KEY ortam değişkeni.
+        val rcKey = (findProperty("revenuecatKey") as String?) ?: System.getenv("REVENUECAT_ANDROID_KEY") ?: ""
+        buildConfigField("String", "REVENUECAT_KEY", "\"$rcKey\"")
     }
     signingConfigs {
         if (imzaVar) {
@@ -109,6 +132,8 @@ android {
         }
     }
 
+    buildFeatures { buildConfig = true }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -124,7 +149,7 @@ compose.desktop {
         mainClass = "com.ranaaclskn.formfit.MainKt"
         nativeDistributions {
             packageName = "FormFit"
-            packageVersion = "1.0.0"
+            packageVersion = "1.1.0"
         }
     }
 }
@@ -133,3 +158,4 @@ compose.resources {
     publicResClass = false
     packageOfResClass = "com.ranaaclskn.formfit.resources"
 }
+

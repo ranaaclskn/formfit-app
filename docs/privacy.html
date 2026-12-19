@@ -16,59 +16,75 @@
 <body>
 
 <h1>FormFit Gizlilik Politikası</h1>
-<p class="muted">Son güncelleme: 14 Aralık 2026 · <a href="#en">English version below</a></p>
+<p class="muted">Son güncelleme: 14 Aralık 2026 (sürüm 1.1) · <a href="#en">English version below</a></p>
 
-<p>Bu politika, FormFit mobil uygulamasının (Android ve iOS) kişisel verileri nasıl ele aldığını açıklar. Kısaca: <strong>FormFit hiçbir kişisel veri toplamaz, göndermez ve paylaşmaz.</strong></p>
+<p>Bu politika, FormFit mobil uygulamasının (Android ve iOS) kişisel verileri nasıl ele aldığını açıklar. Kısaca: <strong>kamera görüntün telefonundan hiç çıkmaz.</strong> Hesabınla giriş yaptığında yalnızca e-posta adresin, antrenman geçmişin ve programların, her cihazdan erişebilmen için güvenli bir sunucuda saklanır. Verilerini satmayız, reklam için kullanmayız ve kimseyle paylaşmayız.</p>
 
 <h2>1. Kamera</h2>
 <p>FormFit, egzersiz sırasında vücut duruşunu ölçmek ve tekrarları saymak için cihazın kamerasını kullanır. Görüntü yalnızca cihazın kendi işlemcisinde, cihaz üzerinde çalışan bir yapay zekâ modeliyle (Google MediaPipe Pose Landmarker) anlık olarak işlenir. <strong>Kamera görüntüsü, fotoğraf veya video kaydedilmez, saklanmaz ve hiçbir sunucuya gönderilmez.</strong> Kamera iznini dilediğin zaman cihaz ayarlarından geri alabilirsin.</p>
 
-<h2>2. Cihazda saklanan veriler</h2>
-<p>Antrenman geçmişin (hareket adı, tarih, doğru/yanlış tekrar sayıları, süre, form hataları) ve oluşturduğun programlar yalnızca cihazındaki uygulama klasöründe saklanır. Bu verilere biz dahil kimse erişemez. Uygulamayı silmek bu verileri de siler. "Yedekle" özelliğini kullanırsan, yedek dosyası senin seçtiğin konuma kaydedilir; nereye gideceğine sen karar verirsin.</p>
-<p>Cihazının işletim sistemi (Android otomatik yedekleme veya iCloud) uygulama verilerini kendi hesabına yedekleyebilir; bu yedekleme Google veya Apple ile aranızdaki ayarlara tabidir ve bize ulaşmaz.</p>
+<h2>2. Hesap</h2>
+<p>FormFit'i kullanmak için e-posta ve şifreyle ya da Google hesabınla giriş yaparsın. Giriş hizmetini Google Firebase Authentication sağlar. Saklanan bilgiler: e-posta adresin, Google ile girdiysen adın ve hesabın kimliği. Şifren bize hiçbir zaman görünmez; Firebase tarafından şifrelenmiş olarak tutulur.</p>
 
-<h2>3. Sesli geri bildirim</h2>
+<h2>3. Bulutta saklanan veriler</h2>
+<p>Antrenman geçmişin (hareket adı, tarih, doğru/yanlış tekrar sayıları, süre, form hataları), oluşturduğun programlar ve günlük ücretsiz hak sayacın hesabına bağlı olarak Google Cloud Firestore'da (Avrupa Birliği bölgesinde) saklanır. Amaç: telefon değiştirsen ya da uygulamayı yeniden kursan da geçmişini kaybetmemen. Bu verilere yalnızca sen (giriş yaptığın hesapla) erişebilirsin. Aynı veriler, internetsiz de çalışabilmesi için telefonundaki uygulama klasöründe de tutulur; çıkış yaptığında telefondan silinir.</p>
+
+<h2>4. Pro abonelik ve ödemeler</h2>
+<p>Pro aboneliğin ödemesi Google Play (iPhone'da App Store) üzerinden alınır; kart bilgilerin bize ulaşmaz. Aboneliğinin geçerli olup olmadığını takip etmek için RevenueCat hizmetini kullanırız. RevenueCat'e yalnızca hesap kimliğin ve satın alma kaydın (ürün, tarih, durum) iletilir.</p>
+
+<h2>5. Sesli geri bildirim</h2>
 <p>Sesli koç, cihazında yüklü olan metin okuma (TTS) motorunu kullanır. FormFit mikrofon kullanmaz ve ses kaydı yapmaz.</p>
 
-<h2>4. Toplanmayan veriler</h2>
-<p>FormFit'te hesap, giriş, reklam, analiz (analytics), çökme raporlama aracı veya üçüncü taraf takip kodu yoktur. Uygulama internet bağlantısı kullanmaz. Konum, kişiler, sağlık kayıtları veya cihaz kimlikleri toplanmaz.</p>
+<h2>6. Toplamadığımız veriler</h2>
+<p>FormFit'te reklam, reklam kimliği, analiz (analytics) aracı veya üçüncü taraf takip kodu yoktur. Konum, kişiler, fotoğraflar, sağlık kayıtları veya mikrofon kullanılmaz. Verilerin satılmaz ve reklam amacıyla kullanılmaz.</p>
 
-<h2>5. Çocuklar</h2>
-<p>FormFit 13 yaş altındaki çocuklara yönelik değildir. Hiçbir kullanıcıdan veri toplamadığımız için çocuklardan da veri toplanmaz.</p>
+<h2>7. Hesabını ve verilerini silme</h2>
+<p>Uygulamada <strong>Antrenman › sağ üstteki kişi simgesi › Hesabımı ve verilerimi sil</strong> adımlarıyla hesabını, antrenman geçmişini ve programlarını kalıcı olarak silebilirsin. Silme hemen yapılır ve geri alınamaz. Uygulamaya erişimin yoksa <a href="hesap-sil.html">hesap silme sayfasındaki</a> yolu kullan. Pro aboneliğin varsa, ödemenin durması için Google Play › Abonelikler'den ayrıca iptal etmen gerekir.</p>
 
-<h2>6. Sağlık uyarısı</h2>
+<h2>8. Çocuklar</h2>
+<p>FormFit 13 yaş altındaki çocuklara yönelik değildir ve bilerek bu yaştaki çocuklardan veri toplamaz.</p>
+
+<h2>9. Sağlık uyarısı</h2>
 <p>FormFit tıbbi bir cihaz değildir ve tıbbi tavsiye vermez. Egzersize başlamadan önce sağlık durumun hakkında bir uzmana danış.</p>
 
-<h2>7. Değişiklikler ve iletişim</h2>
+<h2>10. Değişiklikler ve iletişim</h2>
 <p>Bu politika değişirse güncel hali bu sayfada yayımlanır. Sorular için: <a href="https://github.com/ranaaclskn/formfit-app/issues">github.com/ranaaclskn/formfit-app/issues</a></p>
 
 <hr>
 
 <h1 id="en">FormFit Privacy Policy</h1>
-<p class="muted">Last updated: December 14, 2026</p>
+<p class="muted">Last updated: December 14, 2026 (version 1.1)</p>
 
-<p>This policy explains how the FormFit mobile app (Android and iOS) handles personal data. In short: <strong>FormFit does not collect, transmit or share any personal data.</strong></p>
+<p>This policy explains how the FormFit mobile app (Android and iOS) handles personal data. In short: <strong>camera images never leave your phone.</strong> When you sign in, only your email address, workout history and programs are stored on a secure server so you can access them from any device. We do not sell your data, use it for advertising, or share it with anyone.</p>
 
 <h2>1. Camera</h2>
 <p>FormFit uses the device camera to measure body posture and count repetitions during exercise. Frames are processed in real time entirely on the device by an on-device AI model (Google MediaPipe Pose Landmarker). <strong>No camera images, photos or videos are recorded, stored or sent to any server.</strong> You can revoke camera permission at any time in your device settings.</p>
 
-<h2>2. Data stored on your device</h2>
-<p>Your workout history (exercise name, date, correct/incorrect rep counts, duration, form faults) and the programs you create are stored only in the app's private folder on your device. Nobody, including us, can access them. Uninstalling the app deletes them. If you use the "Backup" feature, the backup file is saved to a location you choose.</p>
-<p>Your operating system (Android Auto Backup or iCloud) may back up app data to your own account; this is governed by your settings with Google or Apple and never reaches us.</p>
+<h2>2. Account</h2>
+<p>You sign in to FormFit with email and password or with your Google account, provided by Google Firebase Authentication. We store your email address, your name if you sign in with Google, and your account ID. We never see your password; Firebase stores it in hashed form.</p>
 
-<h2>3. Voice feedback</h2>
+<h2>3. Data stored in the cloud</h2>
+<p>Your workout history (exercise name, date, correct/incorrect rep counts, duration, form faults), the programs you create and your daily free-use counter are stored with your account in Google Cloud Firestore (European Union region), so you keep your history when you change phones or reinstall. Only you, signed in to your account, can access this data. A copy is also kept in the app's private folder on your phone so the app works offline; it is removed from the phone when you sign out.</p>
+
+<h2>4. Pro subscription and payments</h2>
+<p>Pro subscriptions are paid through Google Play (App Store on iPhone); your card details never reach us. We use RevenueCat to check whether your subscription is active. Only your account ID and purchase record (product, date, status) are shared with RevenueCat.</p>
+
+<h2>5. Voice feedback</h2>
 <p>The voice coach uses the text-to-speech engine installed on your device. FormFit does not use the microphone and does not record audio.</p>
 
-<h2>4. Data we do not collect</h2>
-<p>FormFit has no accounts, sign-in, ads, analytics, crash reporting or third-party trackers. The app does not use an internet connection. No location, contacts, health records or device identifiers are collected.</p>
+<h2>6. Data we do not collect</h2>
+<p>FormFit has no ads, advertising ID, analytics or third-party trackers. It does not access location, contacts, photos, health records or the microphone. Your data is not sold or used for advertising.</p>
 
-<h2>5. Children</h2>
-<p>FormFit is not directed at children under 13. Since we collect no data from any user, we collect none from children.</p>
+<h2>7. Deleting your account and data</h2>
+<p>In the app, go to <strong>Workout › person icon (top right) › Delete my account and data</strong> to permanently delete your account, workout history and programs. Deletion is immediate and cannot be undone. If you cannot access the app, see the <a href="hesap-sil.html">account deletion page</a>. If you have a Pro subscription, cancel it separately in Google Play › Subscriptions to stop payments.</p>
 
-<h2>6. Health notice</h2>
+<h2>8. Children</h2>
+<p>FormFit is not directed at children under 13 and does not knowingly collect data from them.</p>
+
+<h2>9. Health notice</h2>
 <p>FormFit is not a medical device and does not provide medical advice. Consult a professional about your health before starting to exercise.</p>
 
-<h2>7. Changes and contact</h2>
+<h2>10. Changes and contact</h2>
 <p>If this policy changes, the updated version will be published on this page. Questions: <a href="https://github.com/ranaaclskn/formfit-app/issues">github.com/ranaaclskn/formfit-app/issues</a></p>
 
 </body>

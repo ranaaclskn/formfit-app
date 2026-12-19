@@ -509,12 +509,12 @@ private fun WeightPicker(weight: Float, perDumbbell: Boolean, onChange: (Float) 
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(FfColors.SurfaceHigh)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton("−") { onChange((weight - WEIGHT_STEP).coerceAtLeast(0f)) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(formatKg(weight).uppercase(), style = MaterialTheme.typography.headlineLarge, color = FfColors.Text)
+            Text(formatKg(weight).uppercase(), style = MaterialTheme.typography.headlineMedium, color = FfColors.Text)
             Overline(if (perDumbbell) "Ağırlık · dambıl başına" else "Ağırlık")
         }
         StepButton("+") { onChange(weight + WEIGHT_STEP) }
@@ -530,14 +530,14 @@ private fun StepButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CheckLine(label: String, ok: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun CheckLine(label: String, ok: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(22.dp).clip(CircleShape).background(if (ok) FfColors.Good else FfColors.Border),
             contentAlignment = Alignment.Center,
         ) { Text(if (ok) "✓" else "–", color = FfColors.OnAccent, style = MaterialTheme.typography.labelMedium) }
-        Spacer(Modifier.width(10.dp))
-        Text(label, style = MaterialTheme.typography.titleSmall, color = if (ok) FfColors.Text else FfColors.TextMuted)
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, color = if (ok) FfColors.Text else FfColors.TextMuted, maxLines = 1)
     }
 }
 
@@ -652,29 +652,31 @@ private fun SetupCard(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(16.dp)
+            .padding(12.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(FfColors.Surface.copy(alpha = 0.96f))
             .border(1.dp, FfColors.Border, RoundedCornerShape(26.dp))
-            .padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Overline("Hazırlık · ${exercise.cameraAngle.title}")
-        Text("KAMERAYI YERLEŞTİR", style = MaterialTheme.typography.headlineLarge, color = FfColors.Text)
-        Text(exercise.setup, style = MaterialTheme.typography.bodyMedium, color = FfColors.TextSecondary)
+        Text("KAMERAYI YERLEŞTİR", style = MaterialTheme.typography.headlineMedium, color = FfColors.Text)
+        Text(exercise.setup, style = MaterialTheme.typography.bodySmall, color = FfColors.TextSecondary, maxLines = 2)
         if (weight != null) WeightPicker(weight, exercise.gear == Gear.DUMBBELL, onWeight)
-        // Canlı yerleşim kontrolü
+        // Canlı yerleşim kontrolü: üç kontrol tek satırda
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(FfColors.SurfaceHigh)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            CheckLine("Tüm vücut kadrajda", placement.bodyVisible)
-            CheckLine("Mesafe uygun", placement.distanceOk == true)
-            CheckLine(exercise.cameraAngle.title.replace(" çek", "") + " açı", placement.angleOk == true)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CheckLine("Kadraj", placement.bodyVisible, Modifier.weight(1f))
+                CheckLine("Mesafe", placement.distanceOk == true, Modifier.weight(1f))
+                CheckLine("Açı", placement.angleOk == true, Modifier.weight(1f))
+            }
             Text(placement.message, style = MaterialTheme.typography.bodySmall, color = if (placement.ok) FfColors.Good else FfColors.Warn)
         }
         // Salonda telefonu nereye koyacağını bilmeyenler için rehber
@@ -705,12 +707,6 @@ private fun SetupCard(
                 }
             }
         }
-        Text(
-            "Başla'ya bastıktan sonra 5 saniyen var. İskelet çizgileri tüm vücudunda görünüyorsa hazırsın.",
-            style = MaterialTheme.typography.bodySmall,
-            color = FfColors.TextMuted,
-        )
-        Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onShowHowTo != null) SecondaryButton("Nasıl yapılır", onShowHowTo, Modifier.weight(1f))
             PrimaryButton("Başla", onStart, Modifier.weight(1f))

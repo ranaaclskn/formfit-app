@@ -103,9 +103,10 @@ val PLACEMENT_TIPS = listOf(
 )
 
 @Composable
-fun PlacementGuide(modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+fun PlacementGuide(modifier: Modifier = Modifier, compact: Boolean = false) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
         PlacementIllustration(Modifier.padding(horizontal = 20.dp))
-        SectionCard("Telefonu nereye koymalıyım?", PLACEMENT_TIPS, Bullet.TIP)
+        // Kısa ekranda en önemli 3 ipucu
+        SectionCard("Telefonu nereye koymalıyım?", if (compact) PLACEMENT_TIPS.take(3) else PLACEMENT_TIPS, Bullet.TIP)
     }
 }

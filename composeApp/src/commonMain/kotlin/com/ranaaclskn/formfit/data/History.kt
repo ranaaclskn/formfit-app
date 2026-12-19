@@ -53,6 +53,12 @@ object HistoryRepository {
     private const val FILE = "history.json"
     private var loaded = false
 
+    /** Hesap eşitlemesi için: eklenen ve silinen antrenmanlar buluta da yazılır. */
+    var onAdded: ((WorkoutSession) -> Unit)? = null
+    var onDeleted: ((String) -> Unit)? = null
+    /** Liste toptan değiştiğinde (yedekten geri yükleme). */
+    var onReplaced: (() -> Unit)? = null
+
     fun load() {
         if (loaded) return
         loaded = true
@@ -70,20 +76,23 @@ object HistoryRepository {
         load()
         _sessions.value = (listOf(session) + _sessions.value).sortedByDescending { it.startedAt }
         save()
+        onAdded?.invoke(session)
     }
 
     fun delete(id: String) {
         _sessions.value = _sessions.value.filterNot { it.id == id }
         save()
+        onDeleted?.invoke(id)
     }
 
     fun find(id: String): WorkoutSession? = _sessions.value.firstOrNull { it.id == id }
 
     /** Yedekten geri yüklenen listeyle değiştirir. */
-    fun restore(sessions: List<WorkoutSession>) {
+    fun restore(sessions: List<WorkoutSession>, notify: Boolean = true) {
         loaded = true
         _sessions.value = sessions.sortedByDescending { it.startedAt }
         save()
+        if (notify) onReplaced?.invoke()
     }
 
     private fun save() {

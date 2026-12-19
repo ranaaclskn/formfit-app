@@ -2,6 +2,7 @@
 # İmza için GitHub > Settings > Secrets and variables > Actions altına şu gizli değişkenler eklenir:
 #   FORMFIT_KEYSTORE_BASE64   (yükleme anahtarının base64 hali: base64 -w0 formfit-upload.jks)
 #   FORMFIT_KEYSTORE_PASSWORD, FORMFIT_KEY_ALIAS, FORMFIT_KEY_PASSWORD
+#   REVENUECAT_ANDROID_KEY    (isteğe bağlı, Pro satın alma için)
 # Bunlar yoksa AAB imzasız üretilir (testler yine çalışır).
 name: Android
 
@@ -48,6 +49,8 @@ jobs:
           FORMFIT_KEYSTORE_PASSWORD: ${{ secrets.FORMFIT_KEYSTORE_PASSWORD }}
           FORMFIT_KEY_ALIAS: ${{ secrets.FORMFIT_KEY_ALIAS }}
           FORMFIT_KEY_PASSWORD: ${{ secrets.FORMFIT_KEY_PASSWORD }}
+          # Pro abonelik: RevenueCat'in herkese açık Android anahtarı (goog_...). Yoksa Pro "yakında" görünür.
+          REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
         # versionCode her çalıştırmada artar, Play "bu sürüm kodu zaten kullanıldı" demez
         run: ./gradlew :composeApp:bundleRelease :composeApp:assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
 

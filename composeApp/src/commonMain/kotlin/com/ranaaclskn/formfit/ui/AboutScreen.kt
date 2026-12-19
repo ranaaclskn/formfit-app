@@ -31,7 +31,7 @@ import com.ranaaclskn.formfit.model.EXERCISES
 
 /** Uygulama bilgileri: mağaza ve gizlilik politikasında da aynı adresler kullanılır. */
 object AppInfo {
-    const val VERSION = "1.0.0"
+    const val VERSION = "1.1.0"
     const val PRIVACY_URL = "https://ranaaclskn.github.io/formfit-app/privacy.html"
     const val SUPPORT_URL = "https://github.com/ranaaclskn/formfit-app/issues"
 }
@@ -73,7 +73,7 @@ fun HealthNoticeGate() {
                     }
                 }
                 Text(
-                    "Kamera görüntün telefonundan dışarı çıkmaz; hiçbir veri toplanmaz.",
+                    "Kamera görüntün telefonundan dışarı çıkmaz ve hiçbir yere kaydedilmez.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = FfColors.Text,
                 )
@@ -115,8 +115,9 @@ fun AboutScreen(onBack: () -> Unit) {
             "Gizlilik",
             listOf(
                 "Vücut takibi tamamen telefonunda yapılır. Kamera görüntüsü kaydedilmez ve hiçbir yere gönderilmez.",
-                "Antrenman geçmişin ve programların yalnızca bu telefonda saklanır. Hesap, reklam ya da analiz aracı yoktur.",
-                "Uygulama internet izni istemez.",
+                "Antrenman geçmişin ve programların hesabına bağlı olarak güvenli şekilde saklanır; yalnızca sen erişebilirsin.",
+                "Reklam, reklam kimliği ya da analiz aracı yoktur. Verilerin satılmaz ve paylaşılmaz.",
+                "Hesabını ve tüm verilerini Hesabım sayfasından istediğin an silebilirsin.",
             ),
             Bullet.DOT,
         )
@@ -131,7 +132,9 @@ fun AboutScreen(onBack: () -> Unit) {
             "Lisanslar",
             listOf(
                 "MediaPipe Pose Landmarker modeli ve kütüphanesi: Google, Apache 2.0 lisansı.",
-                "Barlow yazı tipi: Jeremy Tribby, SIL Open Font License 1.1.",
+                "Lato yazı tipi: Łukasz Dziedzic, SIL Open Font License 1.1.",
+                "Firebase Android SDK: Google, Apache 2.0 lisansı.",
+                "RevenueCat Purchases SDK: RevenueCat, MIT lisansı.",
                 "Kotlin, Compose Multiplatform, AndroidX ve CameraX: Apache 2.0 lisansı.",
             ),
             Bullet.DOT,

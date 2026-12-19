@@ -34,6 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,33 +72,40 @@ fun PrepScreen(
     var sets by rememberSaveable { mutableIntStateOf(exercise.sets) }
     var reps by rememberSaveable { mutableIntStateOf(exercise.reps) }
     val familiar = timesDone >= FAMILIAR_AFTER
-    var guideOpen by rememberSaveable { mutableStateOf(!familiar) }
 
-    Box(Modifier.fillMaxSize().background(FfColors.Background)) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 190.dp),
-        ) {
+    // Her şey tek ekrana sığar: gösterim kalan alanı doldurur, uzun anlatım ayrı pencerede açılır
+    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    BoxWithConstraints(Modifier.fillMaxSize().background(FfColors.Background)) {
+        val compact = maxHeight < 780.dp
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (compact) 6.dp else 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Geri", onBack)
-                Spacer(Modifier.weight(1f))
-                Overline("Hazırlık · ${exercise.category.title}")
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Overline(
+                        if (familiar) "Hazırlık · bu hareketi $timesDone kez yaptın" else "Hazırlık · ${exercise.category.title}",
+                    )
+                    Text(
+                        exercise.titleUpper(),
+                        style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+                        color = FfColors.Text,
+                        maxLines = 1,
+                    )
+                }
             }
             Text(
-                exercise.titleUpper(),
-                style = MaterialTheme.typography.displayMedium,
-                color = FfColors.Text,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                exercise.muscles.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = FfColors.TextMuted,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
 
-            // Döngüde oynayan hareket gösterimi
-            Box(Modifier.fillMaxWidth().height(300.dp).padding(horizontal = 20.dp, vertical = 8.dp)) {
+            // Döngüde oynayan hareket gösterimi: kalan alanı doldurur
+            Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 20.dp, vertical = 8.dp)) {
                 ExerciseDemoView(exercise, playing = playing, speed = speed, modifier = Modifier.fillMaxSize())
                 Row(
                     Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp),
@@ -116,47 +126,13 @@ fun PrepScreen(
                 }
             }
 
-            FlowRow(
-                Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            // Anlatım: tek dokunuşla açılan kısa listeler
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                exercise.muscles.forEach { Chip(it) }
-            }
-
-            if (guideOpen) {
-                SectionCard("Doğru form", exercise.steps, Bullet.NUMBER)
-                SectionCard("Sık yapılan hatalar", exercise.cautions.take(3), Bullet.CAUTION)
-                Text(
-                    "Tüm anlatım ve püf noktaları  ›",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = FfColors.Accent,
-                    modifier = Modifier
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onFullGuide)
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
-                )
-            } else {
-                // Hareketi tanıyan kullanıcı: anlatım kapalı gelir, isterse tek dokunuşla açar
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(FfColors.Card)
-                        .border(1.dp, FfColors.Border, RoundedCornerShape(20.dp))
-                        .clickable { guideOpen = true }
-                        .padding(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("BU HAREKETİ $timesDone KEZ YAPTIN", style = MaterialTheme.typography.titleMedium, color = FfColors.Text)
-                        Spacer(Modifier.height(2.dp))
-                        Text("Anlatımı kısalttık. Hatırlamak istersen dokun.", style = MaterialTheme.typography.bodySmall, color = FfColors.TextMuted)
-                    }
-                    Text("Göster ›", style = MaterialTheme.typography.titleSmall, color = FfColors.Accent)
-                }
+                InfoButton("Doğru form", "${exercise.steps.size} adım", Modifier.weight(1f)) { sheet = "form" }
+                InfoButton("Sık hatalar", "${exercise.cautions.size} madde", Modifier.weight(1f)) { sheet = "faults" }
             }
 
             // Hedef: set ve tekrar sayısı
@@ -164,57 +140,106 @@ fun PrepScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Stepper("Set", sets, 1..10, { sets = it }, Modifier.weight(1f))
-                Stepper("Tekrar", reps, 1..50, { reps = it }, Modifier.weight(1f))
+                Stepper("Set", sets, 1..10, { sets = it }, Modifier.weight(1f), compact)
+                Stepper("Tekrar", reps, 1..50, { reps = it }, Modifier.weight(1f), compact)
             }
-        }
 
-        // Sabit alt kısım: kamera ipucu + başla
-        Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, FfColors.Background, FfColors.Background)))
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp),
-        ) {
+            // Kamera ipucu (kısa) + başla
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(FfColors.SurfaceHigh)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.PhoneAndroid, null, tint = FfColors.Accent, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Overline("Kamera · ${exercise.cameraAngle.title}")
-                    Text(exercise.setup, style = MaterialTheme.typography.bodySmall, color = FfColors.TextSecondary)
-                }
+                Icon(Icons.Filled.PhoneAndroid, null, tint = FfColors.Accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "${exercise.cameraAngle.title} · telefonu 2-3 m uzağa, bel hizasına koy",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FfColors.TextSecondary,
+                    maxLines = 2,
+                )
             }
-            Spacer(Modifier.height(12.dp))
             PrimaryButton(
                 if (familiar) "Hemen başla" else "Antrenmana başla",
                 { onStart(sets, reps) },
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
                 icon = Icons.Filled.Videocam,
             )
+        }
+    }
+
+    sheet?.let { which ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { sheet = null }) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 620.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(FfColors.Surface)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 16.dp),
+            ) {
+                Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        exercise.titleUpper(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = FfColors.Text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    RoundIconButton(Icons.Filled.Close, "Kapat", { sheet = null })
+                }
+                Spacer(Modifier.height(8.dp))
+                if (which == "form") SectionCard("Doğru form", exercise.steps, Bullet.NUMBER)
+                else SectionCard("Sık yapılan hatalar", exercise.cautions, Bullet.CAUTION)
+                Text(
+                    "Tüm anlatım ve püf noktaları  ›",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = FfColors.Accent,
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { sheet = null; onFullGuide() }
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, modifier: Modifier) {
+private fun InfoButton(title: String, detail: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(FfColors.Card)
+            .border(1.dp, FfColors.Border, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title.trUpper(), style = MaterialTheme.typography.titleSmall, color = FfColors.Text, maxLines = 1)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = FfColors.TextMuted, maxLines = 1)
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = FfColors.Accent)
+    }
+}
+
+@Composable
+private fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, modifier: Modifier, compact: Boolean = false) {
     Column(
         modifier
             .clip(RoundedCornerShape(18.dp))
             .background(FfColors.Card)
             .border(1.dp, FfColors.Border, RoundedCornerShape(18.dp))
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp),
     ) {
         Overline(label, Modifier.padding(start = 4.dp))
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             StepButton(Icons.Filled.Remove, "$label azalt", value > range.first) { onChange(value - 1) }
             Text(

@@ -31,7 +31,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.ranaaclskn.formfit.data.AccountManager
+import com.ranaaclskn.formfit.data.AccountState
 import com.ranaaclskn.formfit.data.HistoryRepository
+import kotlinx.coroutines.launch
 import com.ranaaclskn.formfit.data.PlanRepository
 import com.ranaaclskn.formfit.data.SettingsRepository
 import com.ranaaclskn.formfit.data.newId
@@ -50,6 +57,7 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
     LaunchedEffect(Unit) {
         HistoryRepository.load()
         PlanRepository.load()
+        AccountManager.start()
     }
     FormFitTheme {
         // İlk açılışta kısa tanıtım ve kurulum
@@ -59,7 +67,20 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
             OnboardingScreen(onDone = {})
             return@FormFitTheme
         }
+        val account by AccountManager.state.collectAsState()
+        when (account) {
+            AccountState.Loading -> { AccountLoading(); return@FormFitTheme }
+            AccountState.SignedOut -> { LoginRoute(); HealthNoticeGate(); return@FormFitTheme }
+            else -> Unit
+        }
+        val signedIn = account as? AccountState.SignedIn
+        val scope = rememberCoroutineScope()
+        var showLimit by remember { mutableStateOf(false) }
         val nav = rememberNavController()
+        /** Ücretsiz günlük hak kontrolünden sonra hareketi açar. */
+        fun openExercise(exerciseId: String, go: () -> Unit) {
+            scope.launch { if (AccountManager.requestExercise(exerciseId)) go() else showLimit = true }
+        }
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
         val showBar = Tab.entries.any { it.route == route }
@@ -72,12 +93,22 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
             NavHost(nav, startDestination = startRoute, modifier = Modifier.padding(padding)) {
                 composable(Tab.WORKOUT.route) {
                     WorkoutHomeScreen(
-                        // Önce hazırlık ekranı; kamera ancak "Antrenmana başla" ile açılır
-                        onStart = { nav.navigate("prep/$it") },
+                        // Önce günlük hak kontrolü, sonra hazırlık ekranı; kamera "Antrenmana başla" ile açılır
+                        onStart = { id -> openExercise(id) { nav.navigate("prep/$id") } },
                         onSettings = { nav.navigate("settings") },
                         onBadges = { nav.navigate("badges") },
                         onAbout = { nav.navigate("about") },
+                        freeUsedToday = signedIn?.takeIf { !it.isPro }?.let { AccountManager.usedToday(it) },
+                        onUpgrade = { nav.navigate("pro/MENU") },
+                        onAccount = if (signedIn != null) ({ nav.navigate("account") }) else null,
                     )
+                }
+                composable("account") {
+                    AccountRoute(onBack = { nav.popBackStack() }, onUpgrade = { nav.navigate("pro/MENU") })
+                }
+                composable("pro/{reason}") { e ->
+                    val reason = runCatching { ProReason.valueOf(e.savedStateHandle.get<String>("reason").orEmpty()) }.getOrDefault(ProReason.MENU)
+                    ProRoute(reason, onClose = { nav.popBackStack() })
                 }
                 composable("about") {
                     AboutScreen(onBack = { nav.popBackStack() })
@@ -90,6 +121,11 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                     )
                 }
                 composable("recommend") {
+                    // Yapay zekâ ile program Pro'ya özel
+                    if (signedIn != null && !signedIn.isPro) {
+                        ProRoute(ProReason.AI, onClose = { nav.popBackStack() })
+                        return@composable
+                    }
                     RecommendScreen(
                         onBack = { nav.popBackStack() },
                         onSaved = { nav.popBackStack() },
@@ -105,7 +141,9 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         onOpenRun = { runId -> nav.navigate("plan-run/$id/$runId") },
                         onStartFrom = { runId, index ->
                             nav.navigate("plan-run/$id/$runId")
-                            nav.navigate("plan-set/$id/$runId/$index")
+                            val exerciseId = PlanRepository.find(id)?.items?.getOrNull(index)?.exerciseId
+                            if (exerciseId == null) nav.navigate("plan-set/$id/$runId/$index")
+                            else openExercise(exerciseId) { nav.navigate("plan-set/$id/$runId/$index") }
                         },
                     )
                 }
@@ -129,7 +167,11 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                         planId = planId,
                         runId = runId,
                         onBack = { nav.popBackStack() },
-                        onStartSet = { index -> nav.navigate("plan-set/$planId/$runId/$index") },
+                        onStartSet = { index ->
+                            val exerciseId = PlanRepository.find(planId)?.items?.getOrNull(index)?.exerciseId
+                            if (exerciseId == null) nav.navigate("plan-set/$planId/$runId/$index")
+                            else openExercise(exerciseId) { nav.navigate("plan-set/$planId/$runId/$index") }
+                        },
                     )
                 }
                 composable("plan-set/{planId}/{runId}/{index}") { e ->
@@ -171,7 +213,7 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                     ExerciseDetailScreen(
                         exercise = ex,
                         onBack = { nav.popBackStack() },
-                        onStartWorkout = { nav.navigate("session-live/${ex.id}") },
+                        onStartWorkout = { openExercise(ex.id) { nav.navigate("session-live/${ex.id}") } },
                     )
                 }
                 composable("prep/{id}") { e ->
@@ -210,6 +252,12 @@ fun App(startRoute: String = Tab.WORKOUT.route) {
                     )
                 }
             }
+        }
+        if (showLimit) {
+            DailyLimitOverlay(
+                onUpgrade = { showLimit = false; nav.navigate("pro/LIMIT") },
+                onDismiss = { showLimit = false },
+            )
         }
         // İlk açılışta bir kez: sağlık uyarısı (mağaza kuralları ve kullanıcı güvenliği için)
         HealthNoticeGate()

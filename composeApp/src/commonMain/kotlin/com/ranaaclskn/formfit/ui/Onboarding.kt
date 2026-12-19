@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,7 +54,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
         onDone()
     }
 
-    Box(Modifier.fillMaxSize().background(FfColors.Background)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(FfColors.Background)) {
+        val compact = maxHeight < 800.dp
         Column(
             Modifier
                 .fillMaxSize()
@@ -83,11 +85,11 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 }
             }
             when (step) {
-                0 -> WelcomeStep()
-                1 -> ProfileStep(name, { name = it }, goal, { goal = it }, level, { level = it })
+                0 -> WelcomeStep(compact)
+                1 -> ProfileStep(name, { name = it }, goal, { goal = it }, level, { level = it }, compact)
                 2 -> {
                     ScreenHeader("Kurulum · 3/$steps", "Telefonu yerleştir", "Doğru sayım için kameranın seni tam ve doğru açıdan görmesi gerekiyor.")
-                    PlacementGuide()
+                    PlacementGuide(compact = compact)
                 }
                 else -> {
                     ScreenHeader("Kurulum · 4/$steps", "Hatırlatıcı kur", "Düzenli antrenman en büyük fark yaratan şey. İstersen her gün aynı saatte hatırlatalım.")
@@ -122,7 +124,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
 const val ONBOARDING_STEPS = 4
 
 @Composable
-private fun WelcomeStep() {
+private fun WelcomeStep(compact: Boolean) {
     Column(Modifier.padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(12.dp))
         ExerciseDemoView(
@@ -130,12 +132,16 @@ private fun WelcomeStep() {
             playing = true,
             speed = 1f,
             showCue = false,
-            modifier = Modifier.fillMaxWidth().height(260.dp),
+            modifier = Modifier.fillMaxWidth().height(if (compact) 170.dp else 260.dp),
         )
         Spacer(Modifier.height(24.dp))
         Overline("FORMFIT'e hoş geldin")
         Spacer(Modifier.height(6.dp))
-        Text("FORMUNU\nKAMERA İZLESİN", style = MaterialTheme.typography.displayLarge, color = FfColors.Text)
+        Text(
+            "FORMUNU\nKAMERA İZLESİN",
+            style = if (compact) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayLarge,
+            color = FfColors.Text,
+        )
         Spacer(Modifier.height(18.dp))
         listOf(
             "Kamera hareketini izler, her tekrarı doğru ya da yanlış sayar.",
@@ -143,10 +149,14 @@ private fun WelcomeStep() {
             "Programını oluştur, kilonu ve gelişimini takip et.",
             "Görüntün telefonundan hiçbir yere gönderilmez.",
         ).forEach { line ->
-            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.padding(vertical = if (compact) 3.dp else 6.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.padding(top = 7.dp).size(6.dp).clip(CircleShape).background(FfColors.Accent))
                 Spacer(Modifier.width(12.dp))
-                Text(line, style = MaterialTheme.typography.bodyLarge, color = FfColors.TextSecondary)
+                Text(
+                    line,
+                    style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                    color = FfColors.TextSecondary,
+                )
             }
         }
     }
@@ -160,6 +170,7 @@ private fun ProfileStep(
     onGoal: (Goal) -> Unit,
     level: Level?,
     onLevel: (Level) -> Unit,
+    compact: Boolean = false,
 ) {
     ScreenHeader("Kurulum · 2/$ONBOARDING_STEPS", "Seni tanıyalım", "Önerileri sana göre ayarlamak için. İstediğin zaman değiştirebilirsin.")
     OutlinedTextField(
@@ -182,14 +193,14 @@ private fun ProfileStep(
     )
     Spacer(Modifier.height(18.dp))
     Overline("Hedefin", Modifier.padding(horizontal = 20.dp))
-    Goal.entries.forEach { g -> ChoiceCard(g.title, g.description, g == goal) { onGoal(g) } }
+    Goal.entries.forEach { g -> ChoiceCard(g.title, g.description.takeUnless { compact }, g == goal) { onGoal(g) } }
     Spacer(Modifier.height(12.dp))
     Overline("Seviyen", Modifier.padding(horizontal = 20.dp))
-    Level.entries.forEach { l -> ChoiceCard(l.title, l.description, l == level) { onLevel(l) } }
+    Level.entries.forEach { l -> ChoiceCard(l.title, l.description.takeUnless { compact }, l == level) { onLevel(l) } }
 }
 
 @Composable
-fun ChoiceCard(title: String, description: String, selected: Boolean, onClick: () -> Unit) {
+fun ChoiceCard(title: String, description: String?, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -198,12 +209,14 @@ fun ChoiceCard(title: String, description: String, selected: Boolean, onClick: (
             .background(if (selected) FfColors.Accent else FfColors.Card)
             .border(1.dp, if (selected) FfColors.Accent else FfColors.Border, RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = if (description == null) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title.trUpper(), style = MaterialTheme.typography.titleLarge, color = if (selected) FfColors.OnAccent else FfColors.Text)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = if (selected) FfColors.OnAccent.copy(alpha = 0.7f) else FfColors.TextMuted)
+            if (description != null) {
+                Text(description, style = MaterialTheme.typography.bodySmall, color = if (selected) FfColors.OnAccent.copy(alpha = 0.7f) else FfColors.TextMuted)
+            }
         }
     }
 }
